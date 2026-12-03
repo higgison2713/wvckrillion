@@ -1,0 +1,2261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>KRILLION: SUBTERRANEAN DIG</title>
+<style>
+  :root {
+    --bg-void: #07090e;
+    --bg-panel: rgba(13, 18, 28, 0.88);
+    --bg-card: rgba(20, 27, 42, 0.92);
+    --border-subtle: rgba(148, 163, 184, 0.18);
+    --text-main: #f1f5f9;
+    --text-dim: #94a3b8;
+    --accent-amber: #f59e0b;
+    --accent-cyan: #22d3ee;
+
+    /* 5 Exact Rarity Tiers */
+    --r-common: #94a3b8;
+    --r-clever: #10b981;
+    --r-rare: #06b6d4;
+    --r-deepcut: #a855f7;
+    --r-higgison: #fbbf24;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-void);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  #app {
+    position: relative;
+    width: 100%;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  canvas#worldCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 1;
+  }
+
+  /* Overlay Screens */
+  .screen {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: radial-gradient(circle at 50% 30%, rgba(15, 23, 42, 0.78), rgba(5, 7, 12, 0.94));
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: opacity 0.25s ease;
+  }
+
+  .screen.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 560px;
+    max-height: 92dvh;
+    overflow-y: auto;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+  }
+
+  .logo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.4);
+    color: #fbbf24;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  h1.title {
+    font-size: clamp(28px, 5vw, 40px);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+    background: linear-gradient(135deg, #ffffff 15%, #fbbf24 65%, #f97316 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 6px;
+  }
+
+  .subtitle {
+    color: var(--text-dim);
+    font-size: 14px;
+    line-height: 1.45;
+    margin-bottom: 18px;
+  }
+
+  /* Tier Legend Strip */
+  .tier-strip {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin-bottom: 18px;
+  }
+
+  .tier-pill {
+    padding: 7px 4px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    text-align: center;
+  }
+
+  .tier-pill .t-name {
+    display: block;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    line-height: 1.2;
+  }
+
+  .tier-pill .t-depth {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  .field-group {
+    margin-bottom: 14px;
+  }
+
+  .field-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+
+  .text-input {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(7, 10, 18, 0.9);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .text-input:focus {
+    border-color: var(--accent-cyan);
+    box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.18);
+  }
+
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .mode-btn {
+    padding: 11px;
+    border-radius: 12px;
+    border: 1px solid var(--border-subtle);
+    background: rgba(15, 23, 42, 0.65);
+    color: var(--text-dim);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+
+  .mode-btn.active {
+    background: rgba(34, 211, 238, 0.16);
+    border-color: var(--accent-cyan);
+    color: #fff;
+  }
+
+  .btn-primary {
+    width: 100%;
+    padding: 14px 18px;
+    border: none;
+    border-radius: 13px;
+    background: linear-gradient(135deg, #f59e0b, #ea580c);
+    color: #090d16;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 10px 25px rgba(245, 158, 11, 0.32);
+    transition: transform 0.12s, filter 0.15s;
+  }
+
+  .btn-primary:active {
+    transform: scale(0.98);
+  }
+
+  .btn-secondary {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(34, 211, 238, 0.35);
+    background: rgba(34, 211, 238, 0.12);
+    color: #67e8f9;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .mp-box {
+    background: rgba(9, 13, 22, 0.75);
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+
+  .join-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .room-code-display {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(34, 211, 238, 0.12);
+    border: 1px dashed rgba(34, 211, 238, 0.5);
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin: 10px 0;
+  }
+
+  .code-chars {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 24px;
+    font-weight: 900;
+    letter-spacing: 0.18em;
+    color: #22d3ee;
+  }
+
+  .lobby-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 10px 0;
+  }
+
+  .lobby-player {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: rgba(30, 41, 59, 0.65);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  /* Gameplay HUD */
+  #hud {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    pointer-events: none;
+    padding: max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom)) 14px;
+  }
+
+  .hud-top {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  .telemetry-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    padding: 10px 14px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  .stat-block {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  .stat-val {
+    font-size: 18px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .depth-val {
+    color: #fbbf24;
+    font-size: 22px;
+  }
+
+  .strata-tag {
+    font-size: 11px;
+    font-weight: 800;
+    color: #67e8f9;
+    background: rgba(34, 211, 238, 0.12);
+    border: 1px solid rgba(34, 211, 238, 0.3);
+    padding: 4px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .icon-btn {
+    background: rgba(30, 41, 59, 0.8);
+    border: 1px solid var(--border-subtle);
+    color: #e2e8f0;
+    border-radius: 10px;
+    padding: 7px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Multiplayer Live Strip */
+  .rival-strip {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+
+  .rival-chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .rival-chip.me {
+    border-color: #fbbf24;
+    background: rgba(245, 158, 11, 0.15);
+  }
+
+  /* Prompt Card */
+  .prompt-card {
+    align-self: center;
+    width: 100%;
+    max-width: 640px;
+    background: var(--bg-panel);
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    border-radius: 18px;
+    padding: 14px 18px;
+    text-align: center;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  .prompt-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #fbbf24;
+    margin-bottom: 6px;
+  }
+
+  .prompt-text {
+    font-size: clamp(18px, 3.6vw, 24px);
+    font-weight: 900;
+    color: #ffffff;
+    line-height: 1.25;
+  }
+
+  /* Discovery Banner Popup */
+  #discoveryBanner {
+    position: absolute;
+    top: 44%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.85);
+    z-index: 15;
+    padding: 14px 24px;
+    border-radius: 18px;
+    background: rgba(9, 13, 24, 0.94);
+    border: 2px solid var(--r-common);
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+    min-width: 240px;
+  }
+
+  #discoveryBanner.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  .disc-tier {
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .disc-word {
+    font-size: 24px;
+    font-weight: 900;
+    color: #fff;
+    margin: 4px 0;
+  }
+
+  .disc-depth {
+    font-size: 16px;
+    font-weight: 800;
+  }
+
+  /* Bottom Input Dock */
+  .hud-bottom {
+    align-self: center;
+    width: 100%;
+    max-width: 640px;
+    pointer-events: auto;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-subtle);
+    border-radius: 18px;
+    padding: 12px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .status-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+    min-height: 18px;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  #answerInput {
+    flex: 1;
+    padding: 13px 16px;
+    border-radius: 13px;
+    background: rgba(6, 9, 16, 0.95);
+    border: 2px solid rgba(148, 163, 184, 0.3);
+    color: #fff;
+    font-size: 17px;
+    font-weight: 700;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  #answerInput:focus {
+    border-color: #fbbf24;
+  }
+
+  #digBtn {
+    padding: 0 22px;
+    border: none;
+    border-radius: 13px;
+    background: linear-gradient(135deg, #fbbf24, #f97316);
+    color: #090d16;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  #digBtn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* Shake animation on wrong answer */
+  @keyframes rigShake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-10px); }
+    40% { transform: translateX(10px); }
+    60% { transform: translateX(-7px); }
+    80% { transform: translateX(7px); }
+  }
+
+  .shake {
+    animation: rigShake 0.36s ease;
+  }
+
+  /* Results Podium */
+  .results-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 16px 0;
+  }
+
+  .result-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border-radius: 13px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .result-row.winner {
+    border-color: #fbbf24;
+    background: linear-gradient(90deg, rgba(251, 191, 36, 0.18), rgba(15, 23, 42, 0.9));
+  }
+
+  .history-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+  }
+
+  .hist-tag {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 9px;
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid currentColor;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="worldCanvas"></canvas>
+
+  <!-- START / LOBBY SCREEN -->
+  <div id="startScreen" class="screen">
+    <div class="card">
+      <div class="logo-badge">⛏️ SUBTERRANEAN KNOWLEDGE EXCAVATOR</div>
+      <h1 class="title">KRILLION: DEEP DIG</h1>
+      <p class="subtitle">Type any valid general-knowledge answer. Obscure answers power your plasma drill deeper into Earth's crust.</p>
+
+      <div class="tier-strip">
+        <div class="tier-pill" style="border-color: rgba(148,163,184,0.35)">
+          <span class="t-name" style="color: var(--r-common)">Common</span>
+          <span class="t-depth">+90m</span>
+        </div>
+        <div class="tier-pill" style="border-color: rgba(16,185,129,0.4)">
+          <span class="t-name" style="color: var(--r-clever)">Clever</span>
+          <span class="t-depth">+180m</span>
+        </div>
+        <div class="tier-pill" style="border-color: rgba(6,182,212,0.45)">
+          <span class="t-name" style="color: var(--r-rare)">Rare</span>
+          <span class="t-depth">+340m</span>
+        </div>
+        <div class="tier-pill" style="border-color: rgba(168,85,247,0.5)">
+          <span class="t-name" style="color: var(--r-deepcut)">Deep Cut</span>
+          <span class="t-depth">+560m</span>
+        </div>
+        <div class="tier-pill" style="border-color: rgba(251,191,36,0.65)">
+          <span class="t-name" style="color: var(--r-higgison)">One in a Higgison</span>
+          <span class="t-depth">+900m</span>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="playerNameInput">Driller Callsign</label>
+        <input id="playerNameInput" class="text-input" type="text" maxlength="18" placeholder="Enter your name..." autocomplete="off">
+      </div>
+
+      <div class="mode-tabs">
+        <button id="tabSolo" class="mode-btn active" type="button">SOLO EXPEDITION</button>
+        <button id="tabMulti" class="mode-btn" type="button">MULTIPLAYER VS</button>
+      </div>
+
+      <div id="soloPanel">
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--text-dim); margin-bottom:14px;">
+          <span>Personal Record: <strong id="bestDepthLabel" style="color:#fbbf24">0m</strong></span>
+          <span>10 Layers per Expedition</span>
+        </div>
+        <button id="startSoloBtn" class="btn-primary" type="button">IGNITE DRILL &amp; DESCEND</button>
+      </div>
+
+      <div id="multiPanel" class="mp-box" style="display:none;">
+        <div id="mpSetupView">
+          <button id="createRoomBtn" class="btn-secondary" type="button">CREATE ROOM CODE</button>
+          <div class="join-row">
+            <input id="roomCodeInput" class="text-input" type="text" maxlength="5" placeholder="CODE" style="text-transform:uppercase; letter-spacing:0.15em; text-align:center;">
+            <button id="joinRoomBtn" class="btn-secondary" type="button" style="width:auto; padding:0 18px;">JOIN</button>
+          </div>
+        </div>
+
+        <div id="mpLobbyView" style="display:none;">
+          <div class="room-code-display">
+            <div>
+              <div style="font-size:10px; font-weight:800; color:var(--text-dim); letter-spacing:0.08em;">SHARE ROOM CODE</div>
+              <div id="activeRoomCode" class="code-chars">-----</div>
+            </div>
+            <button id="copyCodeBtn" class="icon-btn" type="button">COPY</button>
+          </div>
+          <div style="font-size:11px; font-weight:800; color:var(--text-dim); text-transform:uppercase;">Connected Drillers</div>
+          <div id="lobbyPlayerList" class="lobby-list"></div>
+          <button id="startMultiMatchBtn" class="btn-primary" type="button" style="margin-top:8px;">START RACE FOR ALL</button>
+          <div id="waitingHostMsg" style="display:none; text-align:center; font-size:12px; color:#67e8f9; font-weight:700; margin-top:8px;">Waiting for host to ignite drills...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAMEPLAY HUD -->
+  <div id="hud">
+    <div class="hud-top">
+      <div class="telemetry-bar">
+        <div class="stat-block">
+          <span class="stat-label">Depth</span>
+          <span id="depthCounter" class="stat-val depth-val">0m</span>
+        </div>
+        <div id="strataBadge" class="strata-tag">TOPSOIL &amp; CLAY</div>
+        <div class="stat-block" style="text-align:right;">
+          <span class="stat-label">Streak</span>
+          <span id="streakCounter" class="stat-val" style="color:#10b981;">1.0x</span>
+        </div>
+        <button id="muteBtn" class="icon-btn" type="button" aria-label="Toggle Sound">🔊</button>
+      </div>
+
+      <div id="rivalStrip" class="rival-strip" style="display:none;"></div>
+
+      <div class="prompt-card">
+        <div class="prompt-meta">
+          <span id="roundLabel">LAYER 1 / 10</span>
+          <span id="timerLabel">25s</span>
+        </div>
+        <div id="promptText" class="prompt-text">Name a Country of the World</div>
+      </div>
+    </div>
+
+    <div id="discoveryBanner">
+      <div id="discTier" class="disc-tier">ONE IN A HIGGISON</div>
+      <div id="discWord" class="disc-word">TARDIGRADE</div>
+      <div id="discDepth" class="disc-depth">+900m</div>
+    </div>
+
+    <div class="hud-bottom" id="inputDock">
+      <div class="status-line">
+        <span id="feedbackText">Type any valid answer — rarer picks dig deeper</span>
+        <span id="strikeText" style="color:#fbbf24;">2 ATTEMPTS</span>
+      </div>
+      <form id="answerForm" class="input-row" autocomplete="off">
+        <input id="answerInput" type="text" placeholder="Type your answer..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <button id="digBtn" type="submit">DIG</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- END OF RUN RESULTS SCREEN -->
+  <div id="resultsScreen" class="screen hidden">
+    <div class="card">
+      <div class="logo-badge">🏁 EXPEDITION COMPLETE</div>
+      <h2 id="resultsHeading" class="title" style="font-size:28px;">FINAL DEPTH REACHED</h2>
+      <p id="resultsSub" class="subtitle">Excavation telemetry and rarity discoveries.</p>
+
+      <div id="resultsList" class="results-list"></div>
+
+      <div style="font-size:11px; font-weight:800; color:var(--text-dim); text-transform:uppercase;">Your Discoveries</div>
+      <div id="discoveryHistory" class="history-tags"></div>
+
+      <div style="display:flex; gap:10px; margin-top:18px;">
+        <button id="playAgainBtn" class="btn-primary" type="button">DIG AGAIN</button>
+        <button id="backMenuBtn" class="btn-secondary" type="button" style="width:auto; padding:0 18px;">MENU</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     1. FIVE EXACT RARITY TIERS
+     ========================================================= */
+  const RARITIES = {
+    common:   { id: 'common',   label: 'COMMON',            depth: 90,  color: '#94a3b8', glow: 'rgba(148,163,184,0.45)' },
+    clever:   { id: 'clever',   label: 'CLEVER',            depth: 180, color: '#10b981', glow: 'rgba(16,185,129,0.5)' },
+    rare:     { id: 'rare',     label: 'RARE',              depth: 340, color: '#06b6d4', glow: 'rgba(6,182,212,0.55)' },
+    deepcut:  { id: 'deepcut',  label: 'DEEP CUT',          depth: 560, color: '#a855f7', glow: 'rgba(168,85,247,0.65)' },
+    higgison: { id: 'higgison', label: 'ONE IN A HIGGISON', depth: 900, color: '#fbbf24', glow: 'rgba(251,191,36,0.8)' }
+  };
+
+  /* =========================================================
+     2. SUBTERRANEAN GEOLOGICAL STRATA LAYERS
+     ========================================================= */
+  const STRATA = [
+    { min: 0,    name: 'TOPSOIL & LOAM',        top: '#2a1d15', bot: '#1e140e', speck: '#5c4033', crystal: null },
+    { min: 350,  name: 'SEDIMENTARY LIMESTONE', top: '#242936', bot: '#181c26', speck: '#64748b', crystal: '#38bdf8' },
+    { min: 850,  name: 'FOSSILIZED SHALE',      top: '#182628', bot: '#101a1c', speck: '#2dd4bf', crystal: '#10b981' },
+    { min: 1500, name: 'AMETHYST GEODE CAVERN', top: '#251738', bot: '#160d24', speck: '#a855f7', crystal: '#c084fc' },
+    { min: 2300, name: 'BASALT MAGMA VEINS',    top: '#331515', bot: '#1f0b0b', speck: '#f97316', crystal: '#fb923c' },
+    { min: 3300, name: 'HIGGISON QUANTUM CORE', top: '#29210c', bot: '#141005', speck: '#fbbf24', crystal: '#fde047' }
+  ];
+
+  function getStrata(depth) {
+    let current = STRATA[0];
+    for (const s of STRATA) {
+      if (depth >= s.min) current = s;
+    }
+    return current;
+  }
+
+  /* =========================================================
+     3. MASSIVE GENERAL KNOWLEDGE BANK (100+ ANSWERS PER PROMPT)
+     ========================================================= */
+  function buildBank(specs) {
+    return specs.map(spec => {
+      const map = new Map();
+      const tierOrder = ['common', 'clever', 'rare', 'deepcut', 'higgison'];
+      tierOrder.forEach(tier => {
+        const list = spec.tiers[tier] || [];
+        list.forEach(raw => {
+          const parts = raw.split('|');
+          const canonical = parts[0].trim();
+          parts.forEach(alias => {
+            const norm = normalizeText(alias);
+            if (norm) {
+              map.set(norm, { canonical, tier });
+            }
+          });
+        });
+      });
+      return {
+        id: spec.id,
+        prompt: spec.prompt,
+        entries: map
+      };
+    });
+  }
+
+  function normalizeText(str) {
+    return String(str || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/&/g, 'and')
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  const QUESTION_BANK = buildBank([
+    {
+      id: 'countries',
+      prompt: 'Name any Country of the World',
+      tiers: {
+        common: [
+          'France', 'United States|USA|America|US', 'United Kingdom|UK|Britain|Great Britain|England', 'Germany', 'Spain',
+          'Italy', 'Canada', 'Australia', 'China', 'Japan', 'Brazil', 'India', 'Mexico', 'Russia', 'South Africa',
+          'Egypt', 'Argentina', 'South Korea|Korea', 'Nigeria', 'Sweden', 'Norway', 'Netherlands|Holland', 'Switzerland',
+          'Greece', 'Turkey|Turkiye', 'Poland', 'Ireland', 'New Zealand', 'Thailand', 'Vietnam'
+        ],
+        clever: [
+          'Portugal', 'Belgium', 'Austria', 'Denmark', 'Finland', 'Scotland', 'Wales', 'Chile', 'Colombia', 'Peru',
+          'Venezuela', 'Cuba', 'Jamaica', 'Morocco', 'Kenya', 'Ghana', 'Ethiopia', 'Saudi Arabia', 'Israel',
+          'United Arab Emirates|UAE', 'Indonesia', 'Philippines', 'Malaysia', 'Singapore', 'Pakistan', 'Bangladesh',
+          'Ukraine', 'Romania', 'Czech Republic|Czechia', 'Hungary', 'Croatia', 'Iceland'
+        ],
+        rare: [
+          'Bolivia', 'Ecuador', 'Uruguay', 'Paraguay', 'Costa Rica', 'Panama', 'Guatemala', 'Honduras', 'El Salvador',
+          'Nicaragua', 'Dominican Republic', 'Haiti', 'Trinidad and Tobago', 'Bahamas', 'Barbados', 'Algeria', 'Tunisia',
+          'Libya', 'Sudan', 'Tanzania', 'Uganda', 'Rwanda', 'Senegal', 'Ivory Coast|Cote d Ivoire', 'Cameroon',
+          'Angola', 'Zambia', 'Zimbabwe', 'Botswana', 'Namibia', 'Madagascar', 'Mozambique', 'Jordan', 'Lebanon',
+          'Iraq', 'Iran', 'Syria', 'Kuwait', 'Qatar', 'Oman', 'Yemen', 'Kazakhstan', 'Uzbekistan', 'Mongolia',
+          'Nepal', 'Sri Lanka', 'Cambodia', 'Laos', 'Myanmar|Burma', 'Serbia', 'Bulgaria', 'Slovakia', 'Slovenia',
+          'Lithuania', 'Latvia', 'Estonia', 'Albania', 'Bosnia and Herzegovina|Bosnia', 'North Macedonia|Macedonia',
+          'Montenegro', 'Cyprus', 'Malta', 'Luxembourg', 'Fiji', 'Papua New Guinea'
+        ],
+        deepcut: [
+          'Suriname', 'Guyana', 'Belize', 'Haiti', 'Mauritius', 'Seychelles', 'Maldives', 'Bhutan', 'Brunei',
+          'Timor Leste|East Timor', 'Turkmenistan', 'Kyrgyzstan', 'Tajikistan', 'Armenia', 'Azerbaijan', 'Georgia',
+          'Moldova', 'Belarus', 'Andorra', 'Monaco', 'San Marino', 'Liechtenstein', 'Vatican City', 'Malawi',
+          'Lesotho', 'Eswatini|Swaziland', 'Gabon', 'Republic of the Congo|Congo', 'Democratic Republic of the Congo|DRC',
+          'Mali', 'Niger', 'Chad', 'Burkina Faso', 'Benin', 'Togo', 'Sierra Leone', 'Liberia', 'Guinea', 'Mauritania',
+          'Eritrea', 'Djibouti', 'Somalia', 'Bahrain', 'Samoa', 'Tonga', 'Solomon Islands', 'Vanuatu'
+        ],
+        higgison: [
+          'Sao Tome and Principe', 'Equatorial Guinea', 'Guinea Bissau', 'Comoros', 'Cabo Verde|Cape Verde',
+          'Central African Republic', 'South Sudan', 'Burundi', 'Gambia|The Gambia', 'Kiribati', 'Tuvalu', 'Nauru',
+          'Palau', 'Micronesia|Federated States of Micronesia', 'Marshall Islands', 'St Kitts and Nevis|Saint Kitts and Nevis',
+          'Antigua and Barbuda', 'Dominica', 'St Lucia|Saint Lucia', 'St Vincent and the Grenadines|Saint Vincent', 'Grenada'
+        ]
+      }
+    },
+    {
+      id: 'animals',
+      prompt: 'Name any Animal',
+      tiers: {
+        common: [
+          'Dog', 'Cat', 'Lion', 'Tiger', 'Elephant', 'Giraffe', 'Zebra', 'Horse', 'Cow', 'Pig', 'Sheep', 'Goat',
+          'Chicken', 'Duck', 'Bear', 'Wolf', 'Fox', 'Rabbit|Bunny', 'Monkey', 'Gorilla', 'Kangaroo', 'Penguin',
+          'Dolphin', 'Whale', 'Shark', 'Eagle', 'Owl', 'Snake', 'Crocodile', 'Frog', 'Turtle', 'Bee', 'Butterfly'
+        ],
+        clever: [
+          'Cheetah', 'Leopard', 'Jaguar', 'Hippopotamus|Hippo', 'Rhinoceros|Rhino', 'Panda', 'Koala', 'Chimpanzee',
+          'Orangutan', 'Flamingo', 'Ostrich', 'Peacock', 'Parrot', 'Pelican', 'Seagull', 'Swan', 'Alligator',
+          'Chameleon', 'Iguana', 'Komodo Dragon', 'Octopus', 'Squid', 'Jellyfish', 'Lobster', 'Crab', 'Starfish',
+          'Seahorse', 'Seal', 'Walrus', 'Otter', 'Beaver', 'Raccoon', 'Squirrel', 'Hedgehog', 'Badger', 'Moose', 'Deer'
+        ],
+        rare: [
+          'Platypus', 'Wombat', 'Tasmanian Devil', 'Echidna', 'Sloth', 'Armadillo', 'Anteater', 'Alpaca', 'Llama',
+          'Capuchin', 'Baboon', 'Lemur', 'Meerkat', 'Hyena', 'Warthog', 'Wildebeest', 'Antelope', 'Gazelle', 'Bison',
+          'Yak', 'Caribou|Reindeer', 'Wolverine', 'Lynx', 'Bobcat', 'Cougar|Puma|Mountain Lion', 'Snow Leopard',
+          'Manatee', 'Narwhal', 'Beluga', 'Orca|Killer Whale', 'Manta Ray', 'Stingray', 'Hammerhead Shark', 'Swordfish',
+          'Barracuda', 'Piranha', 'Clownfish', 'Pufferfish', 'Moray Eel', 'Albatross', 'Toucan', 'Puffin', 'Condor',
+          'Peregrine Falcon', 'Hummingbird', 'Woodpecker', 'Kingfisher', 'Salamander', 'Newt', 'Gecko', 'Tortoise',
+          'Scorpion', 'Tarantula', 'Praying Mantis', 'Dragonfly', 'Firefly', 'Cicada', 'Centipede', 'Millipede'
+        ],
+        deepcut: [
+          'Pangolin', 'Axolotl', 'Capybara', 'Tapir', 'Okapi', 'Quokka', 'Numbat', 'Wallaby', 'Bandicoot', 'Cassowary',
+          'Kiwi', 'Shoebill', 'Secretary Bird', 'Kookaburra', 'Lyrebird', 'Bowerbird', 'Kakapo', 'Gharial', 'Caiman',
+          'Tuatara', 'Basilisk', 'Gila Monster', 'Cuttlefish', 'Nautilus', 'Coelacanth', 'Anglerfish', 'Blobfish',
+          'Lamprey', 'Hagfish', 'Goblin Shark', 'Basking Shark', 'Sunfish|Mola Mola', 'Mudskipper', 'Fennec Fox',
+          'Caracal', 'Serval', 'Ocelot', 'Margay', 'Binturong', 'Coati', 'Kinkajou', 'Civet', 'Genet', 'Mongoose',
+          'Fossa', 'Aye Aye', 'Tarsier', 'Loris', 'Mandrill', 'Gelada', 'Proboscis Monkey', 'Ibex', 'Chamois', 'Muskox'
+        ],
+        higgison: [
+          'Tardigrade|Water Bear', 'Saiga Antelope|Saiga', 'Gerenuk', 'Dik Dik', 'Babirusa', 'Tenrec', 'Solenodon',
+          'Desman', 'Star Nosed Mole', 'Naked Mole Rat', 'Vaquita', 'Dugong', 'Irrawaddy Dolphin', 'Aardwolf',
+          'Zorilla', 'Yapok', 'Quoll', 'Cuscus', 'Potoroo', 'Dhole', 'Bush Dog', 'Maned Wolf', 'Raccoon Dog',
+          'Pallas Cat|Manul', 'Sand Cat', 'Kodkod', 'Iriomote Cat', 'Hoatzin', 'Oilbird', 'Potoo', 'Vampire Squid',
+          'Oarfish', 'Frilled Shark', 'Greenland Shark', 'Mantis Shrimp', 'Yeti Crab', 'Velvet Worm', 'Bobbit Worm'
+        ]
+      }
+    },
+    {
+      id: 'capitals',
+      prompt: 'Name any World Capital City',
+      tiers: {
+        common: [
+          'London', 'Paris', 'Berlin', 'Madrid', 'Rome', 'Washington DC|Washington', 'Ottawa', 'Tokyo', 'Beijing',
+          'Moscow', 'Canberra', 'Brasilia', 'Cairo', 'New Delhi|Delhi', 'Seoul', 'Athens', 'Dublin', 'Amsterdam',
+          'Brussels', 'Stockholm', 'Oslo', 'Copenhagen', 'Lisbon', 'Vienna', 'Bern', 'Warsaw', 'Mexico City',
+          'Buenos Aires', 'Bangkok', 'Wellington'
+        ],
+        clever: [
+          'Helsinki', 'Prague', 'Budapest', 'Bucharest', 'Kiev|Kyiv', 'Ankara', 'Jerusalem', 'Riyadh', 'Abu Dhabi',
+          'Doha', 'Baghdad', 'Tehran', 'Islamabad', 'Dhaka', 'Jakarta', 'Manila', 'Kuala Lumpur', 'Singapore',
+          'Hanoi', 'Taipei', 'Nairobi', 'Pretoria', 'Cape Town', 'Bloemfontein', 'Rabat', 'Algiers', 'Tunis',
+          'Santiago', 'Bogota', 'Lima', 'Caracas', 'Havana', 'Kingston'
+        ],
+        rare: [
+          'Reykjavik', 'Zagreb', 'Belgrade', 'Sofia', 'Bratislava', 'Ljubljana', 'Vilnius', 'Riga', 'Tallinn',
+          'Tirana', 'Sarajevo', 'Skopje', 'Podgorica', 'Nicosia', 'Valletta', 'Luxembourg', 'Minsk', 'Chisinau',
+          'Tbilisi', 'Yerevan', 'Baku', 'Astana', 'Tashkent', 'Ulaanbaatar', 'Kathmandu', 'Colombo', 'Phnom Penh',
+          'Vientiane', 'Naypyidaw', 'Amman', 'Beirut', 'Damascus', 'Kuwait City', 'Muscat', 'Sanaa', 'Accra',
+          'Abuja', 'Addis Ababa', 'Dar es Salaam|Dodoma', 'Kampala', 'Kigali', 'Dakar', 'Luanda', 'Lusaka',
+          'Harare', 'Gaborone', 'Windhoek', 'Antananarivo', 'Maputo', 'Quito', 'La Paz', 'Sucre', 'Montevideo',
+          'Asuncion', 'San Jose', 'Panama City', 'Guatemala City', 'San Salvador', 'Managua', 'Tegucigalpa',
+          'Santo Domingo', 'Port au Prince', 'Nassau', 'Bridgetown', 'Port of Spain', 'Suva'
+        ],
+        deepcut: [
+          'Paramaribo', 'Georgetown', 'Belmopan', 'Port Louis', 'Victoria', 'Male', 'Thimphu', 'Bandar Seri Begawan',
+          'Dili', 'Ashgabat', 'Bishkek', 'Dushanbe', 'Andorra la Vella', 'Monaco', 'San Marino', 'Vaduz',
+          'Vatican City', 'Lilongwe', 'Maseru', 'Mbabane', 'Libreville', 'Brazzaville', 'Kinshasa', 'Bamako',
+          'Niamey', 'NDjamena', 'Ouagadougou', 'Porto Novo', 'Lome', 'Freetown', 'Monrovia', 'Conakry',
+          'Nouakchott', 'Asmara', 'Djibouti', 'Mogadishu', 'Manama', 'Apia', 'Nukualofa', 'Honiara', 'Port Vila',
+          'Port Moresby', 'Khartoum', 'Juba', 'Tripoli', 'Yamoussoukro', 'Yaounde'
+        ],
+        higgison: [
+          'Ouagadougou', 'Sri Jayawardenepura Kotte', 'Bandar Seri Begawan', 'Ngerulmud', 'Palikir', 'Majuro',
+          'Tarawa', 'Funafuti', 'Yaren', 'Moroni', 'Praia', 'Malabo', 'Bissau', 'Sao Tome', 'Bangui', 'Bujumbura',
+          'Banjul', 'Basseterre', 'St Johns', 'Roseau', 'Castries', 'Kingstown', 'St Georges', 'Gitega', 'Lobamba'
+        ]
+      }
+    },
+    {
+      id: 'foods',
+      prompt: 'Name any Food, Fruit, Vegetable, or Dish',
+      tiers: {
+        common: [
+          'Pizza', 'Burger|Hamburger', 'Pasta', 'Spaghetti', 'Bread', 'Rice', 'Chicken', 'Steak', 'Cheese', 'Egg|Eggs',
+          'Apple', 'Banana', 'Orange', 'Strawberry', 'Grape|Grapes', 'Watermelon', 'Potato', 'Tomato', 'Carrot',
+          'Broccoli', 'Onion', 'Garlic', 'Salad', 'Soup', 'Sandwich', 'Taco|Tacos', 'Sushi', 'Chocolate', 'Ice Cream',
+          'Cake', 'Cookie', 'Pancake|Pancakes', 'Bacon', 'Sausage', 'Fish', 'Salmon'
+        ],
+        clever: [
+          'Lasagna', 'Risotto', 'Ramen', 'Curry', 'Burrito', 'Quesadilla', 'Nachos', 'Enchilada', 'Paella', 'Croissant',
+          'Baguette', 'Waffle', 'Omelette', 'Avocado', 'Pineapple', 'Mango', 'Blueberry', 'Raspberry', 'Peach', 'Pear',
+          'Cherry', 'Lemon', 'Lime', 'Kiwi', 'Coconut', 'Spinach', 'Cucumber', 'Lettuce', 'Pepper|Bell Pepper',
+          'Mushroom', 'Corn', 'Peas', 'Cauliflower', 'Celery', 'Cabbage', 'Zucchini|Courgette', 'Eggplant|Aubergine',
+          'Hummus', 'Falafel', 'Kebab', 'Dumpling|Dumplings', 'Noodles', 'Tofu', 'Yogurt', 'Butter', 'Honey'
+        ],
+        rare: [
+          'Gnocchi', 'Ravioli', 'Carbonara', 'Tiramisu', 'Bruschetta', 'Focaccia', 'Polenta', 'Pesto', 'Ceviche',
+          'Empanada', 'Tamale', 'Guacamole', 'Churro', 'Gazpacho', 'Tapas', 'Ratatouille', 'Quiche', 'Crepe',
+          'Souffle', 'Macaron', 'Eclair', 'Baklava', 'Shawarma', 'Tzatziki', 'Moussaka', 'Biryani', 'Samosa', 'Naan',
+          'Tikka Masala', 'Pad Thai', 'Pho', 'Spring Roll', 'Tempura', 'Teriyaki', 'Udon', 'Soba', 'Miso Soup',
+          'Edamame', 'Kimchi', 'Bibimbap', 'Bulgogi', 'Peking Duck', 'Dim Sum', 'Wonton', 'Goulash', 'Schnitzel',
+          'Bratwurst', 'Sauerkraut', 'Pierogi', 'Borscht', 'Poutine', 'Jambalaya', 'Gumbo', 'Cornbread',
+          'Artichoke', 'Asparagus', 'Brussels Sprouts', 'Kale', 'Leek', 'Radish', 'Turnip', 'Beetroot|Beet',
+          'Pomegranate', 'Papaya', 'Guava', 'Passion Fruit', 'Lychee', 'Fig', 'Date', 'Apricot', 'Plum', 'Cantaloupe'
+        ],
+        deepcut: [
+          'Durian', 'Jackfruit', 'Dragon Fruit|Pitaya', 'Rambutan', 'Mangosteen', 'Starfruit|Carambola', 'Persimmon',
+          'Kumquat', 'Pomelo', 'Plantain', 'Cassava|Yuca', 'Taro', 'Yam', 'Okra', 'Kohlrabi', 'Fennel', 'Endive',
+          'Radicchio', 'Watercress', 'Bok Choy', 'Daikon', 'Jicama', 'Chayote', 'Romanesco', 'Celeriac', 'Parsnip',
+          'Rutabaga|Swede', 'Haggis', 'Black Pudding', 'Couscous', 'Tagine', 'Shakshuka', 'Baba Ganoush', 'Tabbouleh',
+          'Halloumi', 'Paneer', 'Ghee', 'Chutney', 'Vindaloo', 'Korma', 'Dal', 'Laksa', 'Rendang', 'Satay',
+          'Nasi Goreng', 'Adobo', 'Sinigang', 'Banh Mi', 'Takoyaki', 'Okonomiyaki', 'Sashimi', 'Matcha', 'Mochi',
+          'Tteokbokki', 'Japchae', 'Samgyeopsal', 'Arepa', 'Pupusa', 'Feijoada', 'Churrasco', 'Chimichurri', 'Fondue'
+        ],
+        higgison: [
+          'Injera', 'Fufu', 'Jollof Rice', 'Egusi', 'Biltong', 'Bobotie', 'Bunny Chow', 'Ugali', 'Suya', 'Mofongo',
+          'Cuy', 'Anticucho', 'Ajiaco', 'Bandeja Paisa', 'Asado', 'Dulce de Leche', 'Brigadeiro', 'Acai', 'Cupuacu',
+          'Soursop|Guanabana', 'Cherimoya', 'Feijoa', 'Jabuticaba', 'Miracle Fruit', 'Salak|Snake Fruit', 'Langsat',
+          'Cempedak', 'Breadfruit', 'Ackee', 'Callaloo', 'Natto', 'Umeboshi', 'Konjac', 'Wasabi', 'Yuzu', 'Katsuobushi',
+          'Kefir', 'Skyr', 'Kvass', 'Khachapuri', 'Khinkali', 'Plov', 'Manti', 'Lagman', 'Lutefisk', 'Surstromming',
+          'Gravlax', 'Smorgastarta', 'Kaiserschmarrn', 'Spaetzle', 'Strudel', 'Ossobuco', 'Arancini', 'Cannoli', 'Zabaglione'
+        ]
+      }
+    },
+    {
+      id: 'sports',
+      prompt: 'Name any Sport or Olympic Discipline',
+      tiers: {
+        common: [
+          'Football|Soccer', 'Basketball', 'Tennis', 'Baseball', 'Golf', 'Cricket', 'Rugby', 'Swimming', 'Running',
+          'Boxing', 'Hockey|Ice Hockey', 'Volleyball', 'Badminton', 'Table Tennis|Ping Pong', 'Cycling', 'Skiing',
+          'Snowboarding', 'Surfing', 'Skateboarding', 'Gymnastics', 'Wrestling', 'Karate', 'Judo', 'Bowling',
+          'American Football|Gridiron'
+        ],
+        clever: [
+          'Athletics|Track and Field', 'Marathon', 'Sprinting', 'High Jump', 'Long Jump', 'Pole Vault', 'Shot Put',
+          'Javelin', 'Discus', 'Hammer Throw', 'Hurdles', 'Rowing', 'Canoeing', 'Kayaking', 'Sailing', 'Diving',
+          'Water Polo', 'Synchronized Swimming|Artistic Swimming', 'Figure Skating', 'Speed Skating', 'Curling',
+          'Bobsleigh|Bobsled', 'Luge', 'Skeleton', 'Biathlon', 'Archery', 'Fencing', 'Taekwondo', 'Equestrian',
+          'Triathlon', 'Weightlifting', 'Handball', 'Field Hockey', 'Softball', 'Lacrosse', 'Squash', 'Snooker', 'Pool|Billiards'
+        ],
+        rare: [
+          'Badminton', 'Netball', 'Gaelic Football', 'Hurling', 'Australian Rules Football|AFL', 'Polo', 'Croquet',
+          'Bocce', 'Lawn Bowls', 'Darts', 'Archery', 'Shooting', 'Clay Pigeon Shooting', 'Modern Pentathlon',
+          'Decathlon', 'Heptathlon', 'Steeplechase', 'Racewalking', 'BMX', 'Mountain Biking', 'Track Cycling',
+          'Motocross', 'Formula 1|Auto Racing|Motorsport', 'Rallying', 'Karting', 'Rock Climbing|Sport Climbing',
+          'Bouldering', 'Mountaineering', 'Parkour', 'Breakdancing|Breaking', 'Cheerleading', 'Rhythmic Gymnastics',
+          'Trampoline', 'Kickboxing', 'Muay Thai', 'Mixed Martial Arts|MMA', 'Brazilian Jiu Jitsu|BJJ', 'Aikido',
+          'Kendo', 'Sumo', 'Powerlifting', 'CrossFit', 'Bodybuilding', 'Dodgeball', 'Ultimate Frisbee', 'Disc Golf'
+        ],
+        deepcut: [
+          'Padel', 'Pickleball', 'Racquetball', 'Jai Alai', 'Pelota', 'Fives', 'Real Tennis', 'Sepak Takraw',
+          'Kabaddi', 'Kho Kho', 'Pencak Silat', 'Wushu', 'Capoeira', 'Sambo', 'Savate', 'Greco Roman Wrestling',
+          'Freestyle Wrestling', 'Curling', 'Bandy', 'Floorball', 'Ringette', 'Broomball', 'Skijoring', 'Nordic Combined',
+          'Ski Jumping', 'Freestyle Skiing', 'Moguls', 'Aerials', 'Slalom', 'Giant Slalom', 'Super G', 'Downhill',
+          'Short Track Speed Skating', 'Ice Dancing', 'Pairs Skating', 'Synchronized Skating', 'Kitesurfing',
+          'Windsurfing', 'Wakeboarding', 'Waterskiing', 'Bodyboarding', 'Stand Up Paddleboarding|SUP', 'Dragon Boat'
+        ],
+        higgison: [
+          'Buzkashi', 'Chess Boxing', 'Bossaball', 'Fistball', 'Korfball', 'Tchoukball', 'Kin Ball', 'Cycle Ball',
+          'Artistic Cycling', 'Unicycling', 'Orienteering', 'Rogaining', 'Fell Running', 'Skyrunning', 'Ultramarathon',
+          'Backyard Ultra', 'Wife Carrying', 'Bog Snorkelling', 'Cheese Rolling', 'Toe Wrestling', 'Arm Wrestling',
+          'Tug of War', 'Highland Games', 'Caber Toss', 'Shinty', 'Camogie', 'Rounders', 'Pesapallo', 'Hornussen',
+          'Schwingen', 'Oil Wrestling', 'Ssireum', 'Bokh', 'Lethwei', 'Pankration', 'Hema', 'Buhurt', 'Jousting', 'Tent Pegging'
+        ]
+      }
+    },
+    {
+      id: 'instruments',
+      prompt: 'Name any Musical Instrument',
+      tiers: {
+        common: [
+          'Piano', 'Guitar', 'Drums|Drum Kit', 'Violin', 'Flute', 'Trumpet', 'Saxophone', 'Clarinet', 'Cello',
+          'Bass Guitar|Bass', 'Keyboard', 'Harmonica', 'Harp', 'Trombone', 'Ukulele', 'Banjo', 'Accordion',
+          'Tambourine', 'Triangle', 'Xylophone', 'Recorder', 'Bagpipes', 'Organ'
+        ],
+        clever: [
+          'Viola', 'Double Bass|Upright Bass', 'Oboe', 'Bassoon', 'French Horn', 'Tuba', 'Piccolo', 'Mandolin',
+          'Acoustic Guitar', 'Electric Guitar', 'Synthesizer|Synth', 'Marimba', 'Vibraphone', 'Glockenspiel',
+          'Timpani', 'Snare Drum', 'Bass Drum', 'Cymbals', 'Bongos', 'Congas', 'Maracas', 'Castanets', 'Cowbell',
+          'Gong', 'Chimes', 'Harpsichord', 'Pipe Organ', 'Lute', 'Sitar', 'Tabla', 'Didgeridoo', 'Kazoo'
+        ],
+        rare: [
+          'Cornet', 'Flugelhorn', 'Euphonium', 'Sousaphone', 'Bugle', 'English Horn|Cor Anglais', 'Bass Clarinet',
+          'Contrabassoon', 'Pan Flute|Panpipes', 'Ocarina', 'Tin Whistle|Penny Whistle', 'Fife', 'Cajon', 'Djembe',
+          'Steelpan|Steel Drum', 'Kalimba|Thumb Piano', 'Balalaika', 'Bouzouki', 'Zither', 'Dulcimer', 'Autoharp',
+          'Mandola', 'Charango', 'Vihuela', 'Theorbo', 'Koto', 'Shamisen', 'Shakuhachi', 'Erhu', 'Pipa', 'Guzheng',
+          'Oud', 'Darbuka', 'Duduk', 'Kora', 'Balafon', 'Talking Drum', 'Mbira', 'Vuvuzela', 'Melodica', 'Concertina'
+        ],
+        deepcut: [
+          'Theremin', 'Hurdy Gurdy', 'Celesta', 'Mellotron', 'Ondes Martenot', 'Glass Harmonica', 'Waterphone',
+          'Hang Drum|Handpan', 'Rainstick', 'Cabasa', 'Guiro', 'Claves', 'Agogo', 'Cuica', 'Berimbau', 'Surdo',
+          'Pandeiro', 'Repinique', 'Timbales', 'Bodhran', 'Uilleann Pipes', 'Nyckelharpa', 'Hardingfele|Hardanger Fiddle',
+          'Kantele', 'Gusli', 'Domra', 'Bandura', 'Cimbalom', 'Tarogato', 'Alphorn', 'Shawm', 'Sackbut', 'Crumhorn',
+          'Rackett', 'Serpent', 'Ophicleide', 'Keytar', 'Chapman Stick', 'Pedal Steel Guitar', 'Lap Steel Guitar', 'Dobro'
+        ],
+        higgison: [
+          'Hydraulophone', 'Zeusaphone|Singing Tesla Coil', 'Eigenharp', 'Reactable', 'Continuum Fingerboard',
+          'Seaboard', 'LinnStrument', 'Otamatone', 'Stylophone', 'Trautonium', 'Telharmonium', 'Novachord',
+          'Clavichord', 'Virginal', 'Spinet', 'Lira da Braccio', 'Viola da Gamba', 'Baryton', 'Arpeggione',
+          'Octobass', 'Subcontrabass Flute', 'Hyperbass Flute', 'Contrabass Sarrusophone', 'Heckelphone',
+          'Tarogato', 'Zurna', 'Ney', 'Qanun', 'Santoor', 'Sarangi', 'Veena', 'Mridangam', 'Ghatam', 'Morsing',
+          'Shehnai', 'Bansuri', 'Morin Khuur', 'Dombyra', 'Komuz', 'Chonguri', 'Panduri', 'Salamuri', 'Gamelan', 'Angklung'
+        ]
+      }
+    },
+    {
+      id: 'body',
+      prompt: 'Name any Part of the Human Body',
+      tiers: {
+        common: [
+          'Head', 'Brain', 'Heart', 'Lungs|Lung', 'Stomach', 'Liver', 'Kidney|Kidneys', 'Eye|Eyes', 'Ear|Eyes|Ears',
+          'Nose', 'Mouth', 'Tongue', 'Teeth|Tooth', 'Neck', 'Shoulder|Shoulders', 'Arm|Arms', 'Elbow', 'Wrist',
+          'Hand|Hands', 'Finger|Fingers', 'Thumb', 'Chest', 'Back', 'Spine|Backbone', 'Hip|Hips', 'Leg|Legs',
+          'Knee', 'Ankle', 'Foot|Feet', 'Toe|Toes', 'Skin', 'Blood', 'Bone|Bones', 'Muscle|Muscles', 'Hair', 'Nail|Fingernail'
+        ],
+        clever: [
+          'Skull', 'Rib|Ribs|Ribcage', 'Pelvis', 'Femur', 'Kneecap|Patella', 'Collarbone|Clavicle', 'Shoulder Blade|Scapula',
+          'Jaw|Jawbone|Mandible', 'Forehead', 'Cheek', 'Chin', 'Lip|Lips', 'Gums', 'Throat', 'Esophagus|Oesophagus',
+          'Trachea|Windpipe', 'Diaphragm', 'Intestine|Small Intestine|Large Intestine', 'Colon', 'Appendix', 'Bladder',
+          'Pancreas', 'Gallbladder', 'Spleen', 'Thyroid', 'Artery|Arteries', 'Vein|Veins', 'Capillary|Capillaries',
+          'Nerve|Nerves', 'Spinal Cord', 'Tendon', 'Ligament', 'Cartilage', 'Bicep|Biceps', 'Tricep|Triceps',
+          'Quadricep|Quadriceps', 'Hamstring', 'Calf', 'Shin', 'Heel', 'Palm', 'Knuckle', 'Eyelid', 'Eyebrow', 'Eyelash', 'Pupil', 'Iris', 'Cornea', 'Retina'
+        ],
+        rare: [
+          'Tibia', 'Fibula', 'Humerus', 'Radius', 'Ulna', 'Sternum|Breastbone', 'Coccyx|Tailbone', 'Sacrum',
+          'Vertebra|Vertebrae', 'Cranium', 'Maxilla', 'Zygomatic Bone|Cheekbone', 'Nasal Bone', 'Hyoid', 'Carpals',
+          'Metacarpals', 'Phalanges', 'Tarsals', 'Metatarsals', 'Calcaneus|Heel Bone', 'Talus', 'Deltoid',
+          'Pectoral|Pectorals', 'Latissimus Dorsi', 'Trapezius', 'Gluteus Maximus|Glutes', 'Rectus Abdominis|Abs',
+          'Obliques', 'Sartorius', 'Achilles Tendon', 'Rotator Cuff', 'Meniscus', 'Aorta', 'Vena Cava', 'Jugular Vein',
+          'Carotid Artery', 'Cerebellum', 'Cerebrum', 'Brainstem', 'Medulla', 'Hypothalamus', 'Pituitary Gland',
+          'Pineal Gland', 'Adrenal Gland', 'Lymph Node', 'Bone Marrow', 'Duodenum', 'Jejunum', 'Ileum', 'Rectum',
+          'Larynx|Voice Box', 'Pharynx', 'Uvula', 'Tonsils', 'Epiglottis', 'Alveoli', 'Bronchi', 'Eardrum|Tympanic Membrane', 'Cochlea'
+        ],
+        deepcut: [
+          'Hippocampus', 'Amygdala', 'Thalamus', 'Corpus Callosum', 'Frontal Lobe', 'Temporal Lobe', 'Parietal Lobe',
+          'Occipital Lobe', 'Pons', 'Midbrain', 'Meninges', 'Dura Mater', 'Pia Mater', 'Arachnoid Mater', 'Sciatic Nerve',
+          'Vagus Nerve', 'Optic Nerve', 'Olfactory Nerve', 'Trigeminal Nerve', 'Phrenic Nerve', 'Brachial Plexus',
+          'Malleus|Hammer', 'Incus|Anvil', 'Stapes|Stirrup', 'Eustachian Tube', 'Semicircular Canals', 'Sclera',
+          'Conjunctiva', 'Fovea', 'Macula', 'Vitreous Humor', 'Aqueous Humor', 'Ciliary Body', 'Sinus|Sinuses',
+          'Turbinates', 'Septum', 'Philtrum', 'Frenulum', 'Enamel', 'Dentin', 'Pulp', 'Cementum', 'Periodontal Ligament',
+          'Pericardium', 'Myocardium', 'Endocardium', 'Mitral Valve', 'Tricuspid Valve', 'Aortic Valve', 'Pulmonary Valve',
+          'Sinoatrial Node', 'Atrioventricular Node', 'Pleura', 'Peritoneum', 'Mesentery', 'Omentum'
+        ],
+        higgison: [
+          'Islets of Langerhans', 'Loop of Henle', 'Bowmans Capsule', 'Glomerulus', 'Nephron', 'Ureter', 'Urethra',
+          'Sphincter of Oddi', 'Ampulla of Vater', 'Peyers Patches', 'Kupffer Cells', 'Schwann Cells', 'Purkinje Fibers',
+          'Bundle of His', 'Circle of Willis', 'Foramen Magnum', 'Sella Turcica', 'Crista Galli', 'Cribriform Plate',
+          'Mastoid Process', 'Styloid Process', 'Xiphoid Process', 'Olecranon', 'Acromion', 'Coracoid Process',
+          'Acetabulum', 'Obturator Foramen', 'Greater Trochanter', 'Lesser Trochanter', 'Linea Alba', 'Inguinal Canal',
+          'Popliteal Fossa', 'Cubital Fossa', 'Anatomical Snuffbox', 'Thenar Eminence', 'Hypothenar Eminence',
+          'Plantar Fascia', 'Tarsal Tunnel', 'Carpal Tunnel', 'Organ of Corti', 'Macula Lutea', 'Canal of Schlemm',
+          'Substantia Nigra', 'Basal Ganglia', 'Caudate Nucleus', 'Putamen', 'Globus Pallidus', 'Brocas Area', 'Wernickes Area'
+        ]
+      }
+    },
+    {
+      id: 'elements',
+      prompt: 'Name any Chemical Element or Metal/Mineral',
+      tiers: {
+        common: [
+          'Oxygen', 'Hydrogen', 'Carbon', 'Nitrogen', 'Gold', 'Silver', 'Iron', 'Copper', 'Aluminum|Aluminium',
+          'Helium', 'Neon', 'Sodium', 'Chlorine', 'Calcium', 'Potassium', 'Magnesium', 'Zinc', 'Tin', 'Lead',
+          'Mercury', 'Platinum', 'Uranium', 'Sulfur|Sulphur', 'Phosphorus', 'Silicon', 'Nickel', 'Titanium',
+          'Steel', 'Bronze', 'Brass', 'Diamond', 'Quartz'
+        ],
+        clever: [
+          'Lithium', 'Beryllium', 'Boron', 'Fluorine', 'Argon', 'Krypton', 'Xenon', 'Radon', 'Chromium', 'Manganese',
+          'Cobalt', 'Gallium', 'Germanium', 'Arsenic', 'Selenium', 'Bromine', 'Rubidium', 'Strontium', 'Zirconium',
+          'Molybdenum', 'Palladium', 'Cadmium', 'Indium', 'Antimony', 'Tellurium', 'Iodine', 'Cesium|Caesium',
+          'Barium', 'Tungsten', 'Osmium', 'Iridium', 'Bismuth', 'Plutonium', 'Thorium', 'Radium', 'Graphite', 'Granite', 'Marble'
+        ],
+        rare: [
+          'Scandium', 'Vanadium', 'Yttrium', 'Niobium', 'Technetium', 'Ruthenium', 'Rhodium', 'Lanthanum', 'Cerium',
+          'Neodymium', 'Samarium', 'Europium', 'Gadolinium', 'Terbium', 'Dysprosium', 'Holmium', 'Erbium', 'Thulium',
+          'Ytterbium', 'Lutetium', 'Hafnium', 'Tantalum', 'Rhenium', 'Thallium', 'Polonium', 'Astatine', 'Francium',
+          'Actinium', 'Protactinium', 'Neptunium', 'Americium', 'Curium', 'Berkelium', 'Californium', 'Einsteinium',
+          'Fermium', 'Mendelevium', 'Nobelium', 'Lawrencium', 'Obsidian', 'Basalt', 'Limestone', 'Sandstone', 'Slate',
+          'Pyrite', 'Calcite', 'Feldspar', 'Mica', 'Gypsum', 'Talc', 'Fluorite', 'Apatite', 'Topaz', 'Corundum', 'Ruby', 'Sapphire', 'Emerald'
+        ],
+        deepcut: [
+          'Praseodymium', 'Promethium', 'Rutherfordium', 'Dubnium', 'Seaborgium', 'Bohrium', 'Hassium', 'Meitnerium',
+          'Darmstadtium', 'Roentgenium', 'Copernicium', 'Nihonium', 'Flerovium', 'Moscovium', 'Livermorium', 'Tennessine',
+          'Oganesson', 'Galena', 'Sphalerite', 'Chalcopyrite', 'Hematite', 'Magnetite', 'Bauxite', 'Cinnabar', 'Malachite',
+          'Azurite', 'Turquoise', 'Lapis Lazuli', 'Jade|Jadeite|Nephrite', 'Opal', 'Garnet', 'Amethyst', 'Citrine',
+          'Tourmaline', 'Aquamarine', 'Peridot', 'Zircon', 'Spinel', 'Chrysoberyl', 'Alexandrite', 'Tanzanite',
+          'Pewter', 'Solder', 'Sterling Silver', 'Rose Gold', 'White Gold', 'Invar', 'Nichrome', 'Duralumin', 'Cast Iron'
+        ],
+        higgison: [
+          'Mischmetal', 'Constantan', 'Manganin', 'Monel', 'Inconel', 'Hastelloy', 'Stellite', 'Nitinol', 'Electrum',
+          'Orichalcum', 'Shakudo', 'Shibuichi', 'Zamac', 'Babbitt Metal', 'Woods Metal', 'Fields Metal', 'Galinstan',
+          'Alnico', 'Permalloy', 'Mu Metal', 'Kovar', 'Elinvar', 'Tumbaga', 'Billon', 'Nordic Gold', 'Spiegeleisen',
+          'Ferrosilicon', 'Ferrochrome', 'Ferromanganese', 'Wootz Steel', 'Damascus Steel', 'Crucible Steel',
+          'Bismuthinite', 'Stibnite', 'Molybdenite', 'Wolframite', 'Scheelite', 'Cassiterite', 'Ilmenite', 'Rutile',
+          'Pitchblende|Uraninite', 'Monazite', 'Bastnasite', 'Spodumene', 'Lepidolite', 'Petalite', 'Pollucite', 'Cryolite', 'Sylvite', 'Carnallite'
+        ]
+      }
+    },
+    {
+      id: 'vehicles',
+      prompt: 'Name any Vehicle, Aircraft, or Watercraft',
+      tiers: {
+        common: [
+          'Car|Automobile', 'Bus', 'Train', 'Airplane|Plane|Aeroplane', 'Helicopter', 'Boat', 'Ship', 'Bicycle|Bike',
+          'Motorcycle|Motorbike', 'Truck|Lorry', 'Van', 'Taxi|Cab', 'Subway|Underground|Metro', 'Tram|Streetcar',
+          'Tractor', 'Ambulance', 'Fire Truck|Fire Engine', 'Police Car', 'Scooter', 'Skateboard', 'Submarine',
+          'Rocket', 'Spaceship|Spacecraft', 'Yacht', 'Canoe', 'Kayak', 'Ferry'
+        ],
+        clever: [
+          'SUV', 'Sedan', 'Coupe', 'Convertible', 'Hatchback', 'Minivan', 'Pickup Truck', 'Semi Truck|Eighteen Wheeler',
+          'Bulldozer', 'Excavator', 'Crane', 'Forklift', 'Dump Truck', 'Cement Mixer', 'Snowplow', 'Golf Cart',
+          'Go Kart', 'ATV|Quad Bike', 'Snowmobile', 'Jet Ski', 'Speedboat', 'Sailboat', 'Cruise Ship', 'Cargo Ship',
+          'Container Ship', 'Oil Tanker', 'Aircraft Carrier', 'Battleship', 'Destroyer', 'Tugboat', 'Barge', 'Raft',
+          'Rowboat', 'Glider', 'Hot Air Balloon', 'Blimp|Airship|Zeppelin', 'Fighter Jet', 'Bomber', 'Biplane', 'Seaplane'
+        ],
+        rare: [
+          'Hovercraft', 'Hydrofoil', 'Catamaran', 'Trimaran', 'Gondola', 'Sampan', 'Junk', 'Dhow', 'Galley', 'Galleon',
+          'Frigate', 'Corvette', 'Minesweeper', 'Icebreaker', 'Lifeboat', 'Dinghy', 'Pontoon Boat', 'Houseboat',
+          'Trawler', 'Whaler', 'Schooner', 'Brigantine', 'Clipper', 'Caravel', 'Sloop', 'Ketch', 'Yawl', 'Monorail',
+          'Maglev|Maglev Train', 'Bullet Train|Shinkansen', 'Funicular', 'Cable Car', 'Gondola Lift', 'Trolleybus',
+          'Rickshaw', 'Auto Rickshaw|Tuk Tuk', 'Moped', 'Vespa', 'Segway', 'Unicycle', 'Tricycle', 'Tandem Bicycle',
+          'Autogyro|Gyrocopter', 'Tiltrotor|Osprey', 'Stealth Bomber', 'Supersonic Jet|Concorde', 'Space Shuttle', 'Lunar Rover'
+        ],
+        deepcut: [
+          'Bathyscaphe', 'Bathysphere', 'Ekranoplan|Ground Effect Vehicle', 'Swamp Boat|Airboat', 'Pirogue', 'Outrigger Canoe',
+          'Coracle', 'Currach', 'Umiak', 'Kayak', 'Punt', 'Wherry', 'Skiff', 'Dory', 'Cobble', 'Narrowboat', 'Canal Boat',
+          'Felucca', 'Xebec', 'Carrack', 'Cog', 'Longship', 'Trireme', 'Bireme', 'Quinquereme', 'Ironclad', 'Dreadnought',
+          'Monitor', 'Submersible', 'ROV', 'AUV', 'ornithopter', 'Paraglider', 'Hang Glider', 'Paramotor', 'Ultralight',
+          'Microlight', 'Triplane', 'Flying Boat', 'Amphibious Aircraft', 'Crop Duster', 'Bush Plane', 'AWACS', 'Tanker Aircraft',
+          'Half Track', 'Armored Personnel Carrier|APC', 'Infantry Fighting Vehicle|IFV', 'Main Battle Tank|Tank', 'Humvee'
+        ],
+        higgison: [
+          'Velomobile', 'Recumbent Bicycle', 'Penny Farthing', 'Draisine|Dandy Horse', 'Velocipede', 'Bone Shaker',
+          'Pedicab', 'Cykeltaxi', 'Jeepney', 'Matatu', 'Daladala', 'Tap Tap', 'Chiva Bus', 'Songthaew', 'Marshrutka',
+          'Colectivo', 'Tro Tro', 'Boda Boda', 'Keke Napep', 'Bajaj', 'Becak', 'Cyclo', ' Trishaw', 'Sulky', 'Buggy',
+          'Carriage', 'Stagecoach', 'Hansom Cab', 'Landau', 'Brougham', 'Phaeton', 'Cabriolet', 'Barouche', 'Victoria',
+          'Surrey', 'Buckboard', 'Conestoga Wagon', 'Prairie Schooner', 'Chuckwagon', 'Troika', 'Sleigh', 'Troika',
+          'Iceboat', 'Land Yacht', 'Sand Yacht', 'Railcar', 'Handcar|Draisine', 'Speeder', 'Caboose', 'Tender'
+        ]
+      }
+    },
+    {
+      id: 'jobs',
+      prompt: 'Name any Job, Profession, or Occupation',
+      tiers: {
+        common: [
+          'Doctor', 'Nurse', 'Teacher', 'Police Officer|Cop', 'Firefighter', 'Chef|Cook', 'Pilot', 'Driver|Bus Driver|Truck Driver',
+          'Engineer', 'Lawyer|Attorney', 'Judge', 'Scientist', 'Artist', 'Actor|Actress', 'Singer', 'Musician',
+          'Writer|Author', 'Journalist|Reporter', 'Dentist', 'Veterinarian|Vet', 'Farmer', 'Builder|Construction Worker',
+          'Plumber', 'Electrician', 'Mechanic', 'Carpenter', 'Accountant', 'Banker', 'Cashier', 'Waiter|Waitress|Server',
+          'Soldier', 'Architect', 'Photographer', 'Hairdresser|Barber', 'Cleaner|Janitor'
+        ],
+        clever: [
+          'Surgeon', 'Pharmacist', 'Psychologist', 'Psychiatrist', 'Therapist', 'Paramedic', 'Optometrist', 'Midwife',
+          'Professor', 'Librarian', 'Principal', 'Tutor', 'Coach', 'Personal Trainer', 'Refereee|Referee|Umpire',
+          'Software Developer|Programmer|Coder', 'Data Scientist', 'Web Designer', 'Graphic Designer', 'Interior Designer',
+          'Fashion Designer', 'Animator', 'Director', 'Producer', 'Editor', 'Translator', 'Interpreter', 'Chemist',
+          'Biologist', 'Physicist', 'Astronomer', 'Geologist', 'Archaeologist', 'Historian', 'Economist', 'Politician',
+          'Diplomat', 'Mayor', 'Detective', 'Security Guard', 'Flight Attendant', 'Air Traffic Controller', 'Sailor', 'Captain'
+        ],
+        rare: [
+          'Actuary', 'Auditor', 'Stockbroker', 'Financial Advisor', 'Underwriter', 'Appraiser', 'Real Estate Agent|Realtor',
+          'Surveyor', 'Urban Planner', 'Cartographer', 'Meteorologist', 'Oceanographer', 'Botanist', 'Zoologist',
+          'Entomologist', 'Ornithologist', 'Marine Biologist', 'Microbiologist', 'Geneticist', 'Epidemiologist',
+          'Pathologist', 'Radiologist', 'Anesthesiologist', 'Dermatologist', 'Cardiologist', 'Neurologist', 'Oncologist',
+          'Pediatrician', 'Orthodontist', 'Chiropractor', 'Physiotherapist|Physical Therapist', 'Occupational Therapist',
+          'Speech Therapist', 'Dietitian|Nutritionist', 'Paralegal', 'Notary', 'Bailiff', 'Forensic Scientist',
+          'Criminologist', 'Sociologist', 'Anthropologist', 'Linguist', 'Curator', 'Archivist', 'Conservator', 'Restorer',
+          'Blacksmith', 'Welder', 'Machinist', 'Locksmith', 'Glazier', 'Roofer', 'Mason|Bricklayer', 'Tailor|Seamstress', 'Cobbler'
+        ],
+        deepcut: [
+          'Sommelier', 'Barista', 'Mixologist|Bartender', 'Chocolatier', 'Patissier|Pastry Chef', 'Butcher', 'Baker',
+          'Fishmonger', 'Greengrocer', 'Florist', 'Arborist', 'Horticulturist', 'Agronomist', 'Viticulturist', 'Beekeeper|Apiarist',
+          'Falconer', 'Farrier', 'Saddler', 'Cooper', 'Tanner', 'Weaver', 'Potter', 'Glassblower', 'Silversmith',
+          'Goldsmith', 'Jeweler', 'Watchmaker|Horologist', 'Luthier', 'Piano Tuner', 'Taxidermist', 'Mortician|Undertaker|Embalmer',
+          'Coroner', 'Prosthetist', 'Orthotist', 'Phlebotomist', 'Sonographer', 'Perfusionist', 'Toxicologist', 'Mycologist',
+          'Herpetologist', 'Ichthyologist', 'Mammalogist', 'Primatologist', 'Paleontologist', 'Volcanologist', 'Seismologist',
+          'Glaciologist', 'Hydrologist', 'Limnologist', 'Pedologist', 'Speleologist'
+        ],
+        higgison: [
+          'Vexillologist', 'Numismatist', 'Philatelist', 'Campanologist', 'Dendrochronologist', 'Palynologist',
+          'Malacologist', 'Lepidopterist', 'Coleopterist', 'Arachnologist', 'Bryologist', 'Lichenologist', 'Pteridologist',
+          'Ethnomusicologist', 'Lexicographer', 'Etymologist', 'Paleographer', 'Epigraphist', 'Papyrologist',
+          'Codicologist', 'Sigillographer', 'Herald', 'Genealogist', 'Oenologist', 'Zythologist', 'Affineur',
+          'Fromager', 'Charcutier', 'Garde Manger', 'Saucier', 'Tournant', 'Stevedore|Longshoreman', 'Chandler',
+          'wheelwright', 'Wainwright', 'Cartwright', 'Millwright', 'Shipwright', 'Boatwright', 'Fletcher', 'Bowyer',
+          'Armorer', 'Cutler', 'Pewterer', 'Brazier', 'Tinker', 'Cordwainer', 'Haberdasher', 'Milliner', 'Draper', 'Mercer'
+        ]
+      }
+    },
+    {
+      id: 'space',
+      prompt: 'Name any Planet, Moon, Star, or Space Object',
+      tiers: {
+        common: [
+          'Earth', 'Mars', 'Venus', 'Mercury', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto', 'Sun', 'Moon',
+          'Black Hole', 'Comet', 'Asteroid', 'Meteor', 'Meteorite', 'Galaxy', 'Milky Way', 'Star', 'Constellation',
+          'Supernova', 'Nebula', 'Satellite', 'International Space Station|ISS', 'North Star|Polaris'
+        ],
+        clever: [
+          'Andromeda|Andromeda Galaxy', 'Orion', 'Big Dipper|Ursa Major', 'Little Dipper|Ursa Minor', 'Sirius',
+          'Betelgeuse', 'Rigel', 'Vega', 'Alpha Centauri', 'Proxima Centauri', 'Titan', 'Europa', 'Ganymede',
+          'Callisto', 'Io', 'Phobos', 'Deimos', 'Triton', 'Charon', 'Ceres', 'Eris', 'Makemake', 'Haumea',
+          'Asteroid Belt', 'Kuiper Belt', 'Oort Cloud', 'Solar Flare', 'Solar Wind', 'Aurora|Northern Lights',
+          'Eclipse|Solar Eclipse|Lunar Eclipse', 'White Dwarf', 'Red Giant', 'Neutron Star', 'Pulsar', 'Quasar', 'Exoplanet'
+        ],
+        rare: [
+          'Enceladus', 'Mimas', 'Rhea', 'Iapetus', 'Dione', 'Tethys', 'Hyperion', 'Phoebe', 'Miranda', 'Ariel',
+          'Umbriel', 'Titania', 'Oberon', 'Nereid', 'Proteus', 'Larissa', 'Nix', 'Hydra', 'Kerberos', 'Styx',
+          'Vesta', 'Pallas', 'Hygiea', 'Juno', 'Eros', 'Bennu', 'Ryugu', 'Apophis', 'Halleys Comet', 'Hale Bopp',
+          'Shoemaker Levy 9', 'Oumuamua', 'Orion Nebula', 'Crab Nebula', 'Eagle Nebula', 'Pillars of Creation',
+          'Horsehead Nebula', 'Ring Nebula', 'Helix Nebula', 'Carina Nebula', 'Veil Nebula', 'Triangulum Galaxy',
+          'Whirlpool Galaxy', 'Sombrero Galaxy', 'Pinwheel Galaxy', 'Large Magellanic Cloud', 'Small Magellanic Cloud',
+          'Antares', 'Aldebaran', 'Arcturus', 'Spica', 'Pollux', 'Castor', 'Deneb', 'Altair', 'Canopus', 'Capella', 'Bellatrix'
+        ],
+        deepcut: [
+          'Sedna', 'Quaoar', 'Orcus', 'Gonggong', 'Varuna', 'Ixion', 'Salacia', 'Varda', 'Arrokoth', 'Chariklo',
+          'Chiron', 'Amalthea', 'Himalia', 'Elara', 'Pasiphae', 'Sinope', 'Lysithea', 'Carme', 'Ananke', 'Leda',
+          'Thebe', 'Adrastea', 'Metis', 'Janus', 'Epimetheus', 'Helene', 'Telesto', 'Calypso', 'Atlas', 'Prometheus',
+          'Pandora', 'Pan', 'Daphnis', 'Methone', 'Pallene', 'Anthe', 'Puck', 'Portia', 'Juliet', 'Belinda',
+          'Cressida', 'Rosalind', 'Desdemona', 'Bianca', 'Ophelia', 'Cordelia', 'Galatea', 'Despina', 'Thalassa', 'Naiad',
+          'Kepler 22b', 'Kepler 452b', 'TRAPPIST 1e', '51 Pegasi b', 'HD 209458 b|Osiris', 'Gliese 581g', 'Cancri e'
+        ],
+        higgison: [
+          'UY Scuti', 'VY Canis Majoris', 'Stephenson 2 18', 'R136a1', 'Pistol Star', 'Eta Carinae', 'WR 102',
+          'Tabbys Star|Boyajians Star', 'Barnards Star', 'Wolf 359', 'Lalande 21185', 'Luyten 726 8', 'Ross 154',
+          'Ross 248', 'Epsilon Eridani', 'Lacaille 9352', 'Ross 128', 'EZ Aquarii', 'Procyon', '61 Cygni', 'Struve 2398',
+          'Groombridge 34', 'Epsilon Indi', 'DX Cancri', 'Tau Ceti', 'Kapteyns Star', 'Van Maanens Star',
+          'Sagittarius A Star', 'Messier 87|M87', 'TON 618', 'Phoenix A', 'Holmberg 15A', 'IC 1101', 'Centaurus A',
+          'Cygnus X 1', 'SGR 1806 20', 'PSR B1919 21', 'PSR B1257 12', '3C 273', 'GN z11', 'JADES GS z14 0', 'Earendel'
+        ]
+      }
+    },
+    {
+      id: 'landmarks',
+      prompt: 'Name any Famous Landmark, Monument, or World Wonder',
+      tiers: {
+        common: [
+          'Eiffel Tower', 'Statue of Liberty', 'Great Wall of China|Great Wall', 'Pyramids of Giza|Great Pyramid',
+          'Colosseum', 'Taj Mahal', 'Big Ben', 'Tower of London', 'Buckingham Palace', 'Stonehenge',
+          'Leaning Tower of Pisa', 'Sydney Opera House', 'Golden Gate Bridge', 'Empire State Building',
+          'Mount Rushmore', 'White House', 'Machu Picchu', 'Christ the Redeemer', 'Notre Dame', 'Louvre',
+          'Acropolis|Parthenon', 'Niagara Falls', 'Grand Canyon', 'Mount Everest', 'Burj Khalifa'
+        ],
+        clever: [
+          'Sagrada Familia', 'Trevi Fountain', 'Vatican|St Peters Basilica', 'Sistine Chapel', 'Pantheon',
+          'Brandenburg Gate', 'Neuschwanstein Castle', 'Anne Frank House', 'Palace of Versailles|Versailles',
+          'Arc de Triomphe', 'Sacré Coeur|Sacre Coeur', 'Tower Bridge', 'Windsor Castle', 'Edinburgh Castle',
+          'Alhambra', 'Prado', 'Kremlin', 'Red Square', 'St Basils Cathedral', 'Hagia Sophia', 'Blue Mosque',
+          'Petra', 'Sphinx|Great Sphinx', 'Mount Fuji', 'Fushimi Inari', 'Forbidden City', 'Terracotta Army',
+          'Angkor Wat', 'CN Tower', 'Space Needle', 'Statue of Unity', 'Chichen Itza', 'Teotihuacan', 'Uluru|Ayers Rock'
+        ],
+        rare: [
+          'Borobudur', 'Prambanan', 'Bagan', 'Shwedagon Pagoda', 'Potala Palace', 'Petronas Towers', 'Marina Bay Sands',
+          'Gardens by the Bay', 'Taipei 101', 'Gyeongbokgung', 'N Seoul Tower', 'Kinkaku ji|Golden Pavilion',
+          'Himeji Castle', 'Tokyo Tower', 'Tokyo Skytree', 'Moai|Easter Island', 'Nazca Lines', 'Tikal', 'Palenque',
+          'Copan', 'Iguazu Falls', 'Victoria Falls', 'Table Mountain', 'Mount Kilimanjaro', 'Abu Simbel', 'Karnak',
+          'Luxor Temple', 'Valley of the Kings', 'Persepolis', 'Burj Al Arab', 'Sheikh Zayed Grand Mosque',
+          'Dome of the Rock', 'Western Wall', 'Church of the Holy Sepulchre', 'Meteora', 'Delphi', 'Ephesus',
+          'Pompeii', 'Mount Vesuvius', 'Duomo di Milano', 'St Marks Basilica', 'Rialto Bridge', 'Mont Saint Michel',
+          'Chateau de Chambord', 'Guggenheim Bilbao', 'Park Guell', 'Seville Cathedral', 'Cliffs of Moher', 'Giants Causeway'
+        ],
+        deepcut: [
+          'Sigiriya', 'Polonnaruwa', 'Anuradhapura', 'Lalibela|Rock Hewn Churches of Lalibela', 'Aksum', 'Gondar',
+          'Great Zimbabwe', 'Djenne|Great Mosque of Djenne', 'Timbuktu', 'Ait Benhaddou', 'Volubilis', 'Carthage',
+          'Leptis Magna', 'Palmyra', 'Baalbek', 'Jerash', 'Wadi Rum', 'Masada', 'Mada in Saleh|Hegra', 'Alamut',
+          'Samarkand|Registan', 'Bukhara', 'Khiva', 'Derinkuyu', 'Cappadocia', 'Gobekli Tepe', 'Nemrut Dagi',
+          'Mount Ararat', 'Svaneti', 'Kizhi Pogost', 'Peterhof', 'Hermitage', 'Auschwitz', 'Wieliczka Salt Mine',
+          'Charles Bridge', 'Prague Castle', 'Bran Castle', 'Peles Castle', 'Bled Castle', 'Plitvice Lakes',
+          'Dubrovnik Walls', 'Kotor', 'Mostar Bridge|Stari Most', 'Hampi', 'Ajanta Caves', 'Ellora Caves', 'Khajuraho'
+        ],
+        higgison: [
+          'Newgrange', 'Skara Brae', 'Maeshowe', 'Callanish Stones', 'Avebury', 'Carnac Stones', 'Goseck Circle',
+          'Ggantija', 'Hagar Qim', 'Hypogeum of Hal Saflieni', 'Nuraghe|Su Nuraxi', 'Altamira', 'Lascaux',
+          'Chauvet Cave', 'Gobustan', 'Tassili n Ajjer', 'Tsodilo Hills', 'Twyfelfontein', 'Mapungubwe', 'Kilwa Kisiwani',
+          'Lamu Old Town', 'Meroe|Pyramids of Meroe', 'Jebel Barkal', 'Naqsh e Rustam', 'Takht e Soleyman',
+          'Bam|Arg e Bam', 'Chogha Zanbil', 'Mohenjo daro', 'Harappa', 'Lothal', 'Dholavira', 'Rani ki Vav',
+          'Konark Sun Temple', 'Brihadisvara Temple', 'Meenakshi Temple', 'Sanchi Stupa', 'Boudhanath', 'Swayambhunath',
+          'Paro Taktsang|Tigers Nest', 'My Son Sanctuary', 'Hue Imperial City', 'Luang Prabang', 'Plain of Jars',
+          'Sukhothai', 'Ayutthaya', 'Nan Madol', 'Rapa Nui', 'Chan Chan', 'Caral', 'Sacsayhuaman', 'Ollantaytambo', 'Tiwanaku'
+        ]
+      }
+    },
+    {
+      id: 'clothing',
+      prompt: 'Name any Item of Clothing, Footwear, or Accessory',
+      tiers: {
+        common: [
+          'Shirt', 'T Shirt|Tee', 'Pants|Trousers', 'Jeans', 'Shorts', 'Dress', 'Skirt', 'Jacket', 'Coat', 'Sweater|Jumper',
+          'Hoodie', 'Suit', 'Tie|Necktie', 'Socks', 'Shoes', 'Sneakers|Trainers', 'Boots', 'Sandals', 'Flip Flops',
+          'Hat', 'Cap|Baseball Cap', 'Beanie', 'Scarf', 'Gloves', 'Belt', 'Underwear', 'Bra', 'Pajamas|Pyjamas',
+          'Swimsuit|Bathing Suit', 'Glasses|Eyeglasses', 'Sunglasses', 'Watch', 'Ring', 'Necklace', 'Bracelet', 'Earrings'
+        ],
+        clever: [
+          'Blazer', 'Cardigan', 'Vest|Waistcoat', 'Polo Shirt', 'Blouse', 'Turtleneck', 'Sweatshirt', 'Tracksuit',
+          'Leggings', 'Tights|Pantyhose', 'Overalls|Dungarees', 'Jumpsuit', 'Romper', 'Trench Coat', 'Raincoat',
+          'Parka', 'Windbreaker', 'Leather Jacket', 'Denim Jacket', 'Tuxedo', 'Bow Tie', 'Suspenders|Braces',
+          'Cufflinks', 'Pocket Square', 'Heels|High Heels', 'Stilettos', 'Flats|Ballet Flats', 'Loafers', 'Oxfords',
+          'Slippers', 'Clogs', 'Wedges', 'Moccasins', 'Fedora', 'Beret', 'Bucket Hat', 'Sun Hat', 'Cowboy Hat',
+          'Helmet', 'Mittens', 'Apron', 'Bathrobe|Robe', 'Bikini', 'Trunks|Swim Trunks', 'Purse|Handbag', 'Backpack', 'Wallet'
+        ],
+        rare: [
+          'Chinos', 'Khakis', 'Cargo Pants', 'Corduroys', 'Culottes', 'Capri Pants', 'Palazzo Pants', 'Pencil Skirt',
+          'Pleated Skirt', 'Maxi Dress', 'Sundress', 'Cocktail Dress', 'Evening Gown', 'Wedding Dress', 'Kimono',
+          'Sari|Saree', 'Kilt', 'Poncho', 'Shawl', 'Pashmina', 'Stole', 'Boa', 'Cape', 'Cloak', 'Anorak', 'Peacoat',
+          'Duffle Coat', 'Overcoat', 'Bomber Jacket', 'Varsity Jacket', 'Gilet|Puffer Vest', 'Puffer Jacket',
+          'Brogues', 'Derby Shoes', 'Monk Straps', 'Espadrilles', 'Chelsea Boots', 'Combat Boots', 'Cowboy Boots',
+          'Wellington Boots|Wellies', 'Galoshes', 'Snow Boots', 'Hiking Boots', 'Cleats|Football Boots', 'Pointe Shoes',
+          'Trilby', 'Bowler Hat|Derby Hat', 'Top Hat', 'Panama Hat', 'Boater', 'Sombrero', 'Turban', 'Hijab',
+          'Bandana', 'Headband', 'Scrunchie', 'Hairpin', 'Tiara', 'Crown', 'Brooch', 'Anklet', 'Choker', 'Locket'
+        ],
+        deepcut: [
+          'Jodhpurs', 'Breeches', 'Knickerbockers', 'Plus Fours', 'Lederhosen', 'Dirndl', 'Cheongsam|Qipao', 'Hanbok',
+          'Ao Dai', 'Dashiki', 'Kaftan', 'Djellaba', 'Thobe|Dishdasha', 'Abaya', 'Burqa', 'Niqab', 'Sarong', 'Lungi',
+          'Dhoti', 'Kurta', 'Sherwani', 'Lehenga', 'Salwar Kameez', 'Hakama', 'Yukata', 'Obi', 'Tabi', 'Geta', 'Zori',
+          'Huaraches', 'Mukluks', 'Kamiks', 'Sabots', 'Pattens', 'Winklepickers', 'Creepers', 'Platform Shoes',
+          'Slingbacks', 'Mules', 'Mary Janes', 'Boat Shoes|Deck Shoes', 'Driving Shoes', 'Chukka Boots', 'Desert Boots',
+          'Jodhpur Boots', 'Riding Boots', 'Waders', 'Spats', 'Gaiters', 'Leg Warmers', 'Arm Warmers', 'Cummerbund',
+          'Ascot|Cravat', 'Bolo Tie', 'Jabots', 'Ruff', 'Corset', 'Bustier', 'Camisole', 'Slip', 'Petticoat', 'Crinoline'
+        ],
+        higgison: [
+          'Doublet', 'Jerkin', 'Hose', 'Codpiece', 'Farthingale', 'Hooped Skirt', 'Bustle', 'Fichu', 'Mantilla',
+          'Wimple', 'Coif', 'Hennin', 'Chaperon', 'Bycocket', 'Cavalier Hat', 'Tricorne', 'Bicorne', 'Shako', 'Busby',
+          'Bearskin', 'Pith Helmet', 'Pickelhaube', 'Stahlhelm', 'Bascinet', 'Sallet', 'Armet', 'Barbute', 'Morion',
+          'Kepi', 'Tam o Shanter', 'Glengarry', 'Balmoral', 'Fez', 'Tarboosh', 'Kufiya|Keffiyeh', 'Shemagh', 'Agal',
+          'Tagelmust', 'Kufi', 'Taqiyah', 'Yarmulke|Kippah', 'Mitre', 'Zucchetto', 'Cassock', 'Surplice', 'Chasuble',
+          'Dalmatic', 'Cope', 'Pallium', 'Sporran', 'Sgian Dubh', 'Tartan Plaid', 'Chullo', 'Ushanka', 'Papakha', 'Karaku'
+        ]
+      }
+    }
+  ]);
+
+  /* =========================================================
+     4. STRICT VALIDATION ENGINE (NO GIBBERISH ACCEPTED)
+     ========================================================= */
+  function isGibberish(norm) {
+    if (!norm || norm.length < 2) return true;
+    // Block repeated single characters like "aaaa" or "zzzz"
+    if (/^(.)\1{2,}$/.test(norm)) return true;
+    // Must contain at least one vowel (a,e,i,o,u,y)
+    if (!/[aeiouy]/.test(norm)) return true;
+    // Block excessive consonant clusters (> 5 consecutive consonants)
+    if (/[bcdfghjklmnpqrstvwxz]{6,}/.test(norm)) return true;
+    return false;
+  }
+
+  function damerauLevenshtein(a, b) {
+    const m = a.length, n = b.length;
+    if (Math.abs(m - n) > 2) return 99;
+    const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+    for (let i = 0; i <= m; i++) dp[i][0] = i;
+    for (let j = 0; j <= n; j++) dp[0][j] = j;
+    for (let i = 1; i <= m; i++) {
+      for (let j = 1; j <= n; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        dp[i][j] = Math.min(
+          dp[i - 1][j] + 1,
+          dp[i][j - 1] + 1,
+          dp[i - 1][j - 1] + cost
+        );
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+          dp[i][j] = Math.min(dp[i][j], dp[i - 2][j - 2] + 1);
+        }
+      }
+    }
+    return dp[m][n];
+  }
+
+  function validateAnswer(rawInput, questionObj) {
+    const norm = normalizeText(rawInput);
+    if (isGibberish(norm)) return null;
+
+    // 1. Exact match first
+    if (questionObj.entries.has(norm)) {
+      return questionObj.entries.get(norm);
+    }
+
+    // 2. Strict starting-letter-anchored typo tolerance
+    const maxEdits = norm.length < 5 ? 0 : norm.length <= 8 ? 1 : 2;
+    if (maxEdits === 0) return null;
+
+    let bestMatch = null;
+    let bestDist = 99;
+
+    for (const [key, entry] of questionObj.entries.entries()) {
+      if (key[0] !== norm[0]) continue;
+      if (Math.abs(key.length - norm.length) > maxEdits) continue;
+      const d = damerauLevenshtein(norm, key);
+      if (d <= maxEdits && d < bestDist) {
+        bestDist = d;
+        bestMatch = entry;
+      }
+    }
+    return bestMatch;
+  }
+
+  /* =========================================================
+     5. SYNTHESIZED WEB AUDIO (iPAD SAFARI SAFE)
+     ========================================================= */
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.muted = localStorage.getItem('krillion_muted') === '1';
+    }
+    unlock() {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) this.ctx = new AudioCtx();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    }
+    toggleMute() {
+      this.muted = !this.muted;
+      localStorage.setItem('krillion_muted', this.muted ? '1' : '0');
+      return this.muted;
+    }
+    playTone(freq, dur, type = 'sine', gainVal = 0.14, delay = 0) {
+      if (this.muted) return;
+      this.unlock();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.03);
+    }
+    playJam() {
+      this.playTone(130, 0.18, 'sawtooth', 0.18, 0);
+      this.playTone(92, 0.26, 'square', 0.16, 0.09);
+    }
+    playDrill(tierId) {
+      // Drill rumble
+      this.playTone(75, 0.35, 'sawtooth', 0.12, 0);
+      if (tierId === 'common') {
+        this.playTone(330, 0.2, 'triangle', 0.14, 0.05);
+      } else if (tierId === 'clever') {
+        this.playTone(392, 0.18, 'triangle', 0.15, 0.05);
+        this.playTone(494, 0.25, 'triangle', 0.15, 0.14);
+      } else if (tierId === 'rare') {
+        this.playTone(440, 0.16, 'sine', 0.16, 0.04);
+        this.playTone(554, 0.16, 'sine', 0.16, 0.12);
+        this.playTone(659, 0.3, 'sine', 0.18, 0.2);
+      } else if (tierId === 'deepcut') {
+        [440, 554, 659, 880].forEach((f, i) => this.playTone(f, 0.25, 'triangle', 0.16, i * 0.07));
+      } else if (tierId === 'higgison') {
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => this.playTone(f, 0.38, 'sine', 0.18, i * 0.075));
+      }
+    }
+  }
+  const sfx = new SoundEngine();
+
+  /* =========================================================
+     6. SUBTERRANEAN CANVAS & DRILL RIG ANIMATION
+     ========================================================= */
+  const canvas = document.getElementById('worldCanvas');
+  const ctx = canvas.getContext('2d');
+
+  let width = 0, height = 0, dpr = 1;
+  function resizeCanvas() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  // Persistent underground specks/crystals
+  const rocks = Array.from({ length: 85 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    size: 2 + Math.random() * 5,
+    isCrystal: Math.random() < 0.26
+  }));
+
+  const particles = [];
+  function spawnDigParticles(color, count = 28) {
+    const cx = width * 0.5;
+    const cy = height * 0.56;
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 1.5 + Math.random() * 5.5;
+      particles.push({
+        x: cx + (Math.random() - 0.5) * 36,
+        y: cy + 28,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 1.5,
+        size: 2.5 + Math.random() * 4.5,
+        color,
+        life: 1
+      });
+    }
+  }
+
+  let visualDepth = 0;
+  let targetDepth = 0;
+  let drillBoost = 0;
+  let drillBeamColor = '#fbbf24';
+  let animTime = 0;
+
+  function renderWorld(dt) {
+    animTime += dt;
+    const diff = targetDepth - visualDepth;
+    if (Math.abs(diff) > 0.2) {
+      visualDepth += diff * Math.min(1, dt * 4.5);
+      drillBoost = Math.min(1, Math.abs(diff) / 80);
+    } else {
+      visualDepth = targetDepth;
+      drillBoost *= 0.9;
+    }
+
+    const strata = getStrata(visualDepth);
+    const grad = ctx.createLinearGradient(0, 0, 0, height);
+    grad.addColorStop(0, strata.top);
+    grad.addColorStop(1, strata.bot);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
+
+    // Shaft Walls
+    const shaftW = Math.min(width * 0.72, 460);
+    const shaftLeft = (width - shaftW) * 0.5;
+    const shaftRight = shaftLeft + shaftW;
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+    ctx.fillRect(shaftLeft, 0, shaftW, height);
+
+    // Scrolling rock strata & crystals
+    const scrollY = visualDepth * 1.4;
+    for (const r of rocks) {
+      const rx = r.x * width;
+      const ry = ((r.y * height + scrollY) % height + height) % height;
+      const inShaft = rx > shaftLeft + 10 && rx < shaftRight - 10;
+      if (inShaft) continue;
+
+      if (r.isCrystal && strata.crystal) {
+        ctx.fillStyle = strata.crystal;
+        ctx.beginPath();
+        ctx.moveTo(rx, ry - r.size * 1.6);
+        ctx.lineTo(rx + r.size, ry);
+        ctx.lineTo(rx, ry + r.size * 1.6);
+        ctx.lineTo(rx - r.size, ry);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.fillStyle = strata.speck;
+        ctx.globalAlpha = 0.35;
+        ctx.fillRect(rx, ry, r.size * 1.4, r.size);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // Shaft jagged rock edges
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(shaftLeft, 0);
+    ctx.lineTo(shaftLeft, height);
+    ctx.moveTo(shaftRight, 0);
+    ctx.lineTo(shaftRight, height);
+    ctx.stroke();
+
+    // Depth Ruler Ticks on Left Edge of Shaft
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
+    ctx.font = '700 10px ui-monospace, monospace';
+    const step = 100;
+    const firstMark = Math.floor((visualDepth - 250) / step) * step;
+    for (let m = firstMark; m <= visualDepth + 350; m += step) {
+      if (m < 0) continue;
+      const screenY = height * 0.56 + (m - visualDepth) * 1.4;
+      if (screenY < 40 || screenY > height - 40) continue;
+      ctx.fillRect(shaftLeft + 4, screenY, 10, 1.5);
+      ctx.fillText(`${m}m`, shaftLeft + 18, screenY + 3);
+    }
+
+    // Rival Drill Markers (Multiplayer)
+    if (state.mode === 'multi' && state.players.length > 1) {
+      state.players.forEach((p, idx) => {
+        if (p.id === state.myId) return;
+        const ry = height * 0.56 + (p.depth - visualDepth) * 1.4;
+        const clampedY = Math.max(95, Math.min(height - 105, ry));
+        const markerX = shaftRight - 18 - (idx % 3) * 14;
+        ctx.fillStyle = '#22d3ee';
+        ctx.beginPath();
+        ctx.arc(markerX, clampedY, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = '800 10px sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(`${p.name} (${p.depth}m)`, markerX - 10, clampedY + 3);
+        ctx.textAlign = 'left';
+      });
+    }
+
+    // Plasma Drill Rig at Center
+    const rigX = width * 0.5 + (drillBoost > 0.15 ? Math.sin(animTime * 65) * 2.5 : 0);
+    const rigY = height * 0.56;
+
+    // Plasma glow aura
+    const auraR = 48 + drillBoost * 34;
+    const aura = ctx.createRadialGradient(rigX, rigY + 12, 6, rigX, rigY + 12, auraR);
+    aura.addColorStop(0, drillBeamColor);
+    aura.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = 0.32 + drillBoost * 0.35;
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(rigX, rigY + 12, auraR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Rig Chassis
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(rigX - 24, rigY - 34, 48, 44, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cockpit visor
+    ctx.fillStyle = drillBeamColor;
+    ctx.beginPath();
+    ctx.roundRect(rigX - 14, rigY - 24, 28, 13, 5);
+    ctx.fill();
+
+    // Side treads
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(rigX - 29, rigY - 26, 5, 30);
+    ctx.fillRect(rigX + 24, rigY - 26, 5, 30);
+
+    // Spinning Drill Cone
+    const coneH = 34 + drillBoost * 10;
+    ctx.fillStyle = '#cbd5e1';
+    ctx.beginPath();
+    ctx.moveTo(rigX - 20, rigY + 10);
+    ctx.lineTo(rigX + 20, rigY + 10);
+    ctx.lineTo(rigX, rigY + 10 + coneH);
+    ctx.closePath();
+    ctx.fill();
+
+    // Spiral drill threads
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2.5;
+    const phase = (animTime * (12 + drillBoost * 28)) % 1;
+    for (let i = 0; i < 3; i++) {
+      const t = ((i + phase) / 3);
+      const yLine = rigY + 10 + t * coneH;
+      const halfW = 20 * (1 - t);
+      ctx.beginPath();
+      ctx.moveTo(rigX - halfW, yLine);
+      ctx.lineTo(rigX + halfW, yLine + 3);
+      ctx.stroke();
+    }
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.18;
+      p.life -= dt * 1.6;
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = p.life;
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x, p.y, p.size, p.size);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  let lastFrame = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastFrame) / 1000);
+    lastFrame = now;
+    renderWorld(dt);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  /* =========================================================
+     7. GAME STATE & MULTIPLAYER ROOM SYNC (BROADCAST + STORAGE)
+     ========================================================= */
+  const TOTAL_LAYERS = 10;
+  const ROUND_SECONDS = 25;
+
+  const state = {
+    mode: 'solo', // 'solo' | 'multi'
+    myId: 'p_' + Math.random().toString(36).slice(2, 8),
+    myName: localStorage.getItem('krillion_name') || '',
+    roomCode: '',
+    isHost: false,
+    players: [],
+    deck: [],
+    layerIdx: 0,
+    depth: 0,
+    streak: 1.0,
+    attemptsLeft: 2,
+    usedAnswers: new Set(),
+    discoveries: [],
+    timer: ROUND_SECONDS,
+    timerInterval: null,
+    roundLocked: false
+  };
+
+  // Cross-tab / local room channel + storage sync
+  let roomChannel = null;
+  function connectRoomChannel(code) {
+    if (roomChannel) roomChannel.close();
+    if ('BroadcastChannel' in window) {
+      roomChannel = new BroadcastChannel('krillion_room_' + code);
+      roomChannel.onmessage = (ev) => handleRoomMessage(ev.data);
+    }
+  }
+
+  function broadcastRoom(msg) {
+    if (!state.roomCode) return;
+    msg.roomCode = state.roomCode;
+    msg.senderId = state.myId;
+    if (roomChannel) roomChannel.postMessage(msg);
+    try {
+      localStorage.setItem('krillion_mp_' + state.roomCode, JSON.stringify({ ts: Date.now(), msg }));
+    } catch (_) {}
+  }
+
+  window.addEventListener('storage', (e) => {
+    if (state.roomCode && e.key === 'krillion_mp_' + state.roomCode && e.newValue) {
+      try {
+        const parsed = JSON.parse(e.newValue);
+        if (parsed && parsed.msg && parsed.msg.senderId !== state.myId) {
+          handleRoomMessage(parsed.msg);
+        }
+      } catch (_) {}
+    }
+  });
+
+  function handleRoomMessage(msg) {
+    if (!msg || msg.roomCode !== state.roomCode) return;
+    if (msg.type === 'JOIN_REQ' && state.isHost) {
+      if (!state.players.some(p => p.id === msg.player.id)) {
+        state.players.push(msg.player);
+      }
+      renderLobbyPlayers();
+      broadcastRoom({ type: 'LOBBY_STATE', players: state.players });
+    } else if (msg.type === 'LOBBY_STATE' && !state.isHost) {
+      state.players = msg.players;
+      renderLobbyPlayers();
+    } else if (msg.type === 'START_MATCH') {
+      state.players = msg.players;
+      const orderedDeck = msg.deckIds.map(id => QUESTION_BANK.find(q => q.id === id)).filter(Boolean);
+      beginExpedition(orderedDeck);
+    } else if (msg.type === 'PROGRESS') {
+      const target = state.players.find(p => p.id === msg.playerId);
+      if (target) {
+        target.depth = msg.depth;
+        target.bestTier = msg.bestTier;
+        renderRivalStrip();
+      }
+    }
+  }
+
+  /* =========================================================
+     8. UI WIRING & GAMEPLAY FLOW
+     ========================================================= */
+  const el = {
+    startScreen: document.getElementById('startScreen'),
+    resultsScreen: document.getElementById('resultsScreen'),
+    playerNameInput: document.getElementById('playerNameInput'),
+    tabSolo: document.getElementById('tabSolo'),
+    tabMulti: document.getElementById('tabMulti'),
+    soloPanel: document.getElementById('soloPanel'),
+    multiPanel: document.getElementById('multiPanel'),
+    bestDepthLabel: document.getElementById('bestDepthLabel'),
+    startSoloBtn: document.getElementById('startSoloBtn'),
+    createRoomBtn: document.getElementById('createRoomBtn'),
+    roomCodeInput: document.getElementById('roomCodeInput'),
+    joinRoomBtn: document.getElementById('joinRoomBtn'),
+    mpSetupView: document.getElementById('mpSetupView'),
+    mpLobbyView: document.getElementById('mpLobbyView'),
+    activeRoomCode: document.getElementById('activeRoomCode'),
+    copyCodeBtn: document.getElementById('copyCodeBtn'),
+    lobbyPlayerList: document.getElementById('lobbyPlayerList'),
+    startMultiMatchBtn: document.getElementById('startMultiMatchBtn'),
+    waitingHostMsg: document.getElementById('waitingHostMsg'),
+    depthCounter: document.getElementById('depthCounter'),
+    strataBadge: document.getElementById('strataBadge'),
+    streakCounter: document.getElementById('streakCounter'),
+    muteBtn: document.getElementById('muteBtn'),
+    rivalStrip: document.getElementById('rivalStrip'),
+    roundLabel: document.getElementById('roundLabel'),
+    timerLabel: document.getElementById('timerLabel'),
+    promptText: document.getElementById('promptText'),
+    discoveryBanner: document.getElementById('discoveryBanner'),
+    discTier: document.getElementById('discTier'),
+    discWord: document.getElementById('discWord'),
+    discDepth: document.getElementById('discDepth'),
+    inputDock: document.getElementById('inputDock'),
+    feedbackText: document.getElementById('feedbackText'),
+    strikeText: document.getElementById('strikeText'),
+    answerForm: document.getElementById('answerForm'),
+    answerInput: document.getElementById('answerInput'),
+    digBtn: document.getElementById('digBtn'),
+    resultsHeading: document.getElementById('resultsHeading'),
+    resultsSub: document.getElementById('resultsSub'),
+    resultsList: document.getElementById('resultsList'),
+    discoveryHistory: document.getElementById('discoveryHistory'),
+    playAgainBtn: document.getElementById('playAgainBtn'),
+    backMenuBtn: document.getElementById('backMenuBtn')
+  };
+
+  el.playerNameInput.value = state.myName;
+  el.bestDepthLabel.textContent = (localStorage.getItem('krillion_best_depth') || 0) + 'm';
+  el.muteBtn.textContent = sfx.muted ? '🔇' : '🔊';
+
+  el.muteBtn.addEventListener('click', () => {
+    const m = sfx.toggleMute();
+    el.muteBtn.textContent = m ? '🔇' : '🔊';
+  });
+
+  function getCallsign() {
+    const raw = el.playerNameInput.value.trim();
+    const clean = raw ? raw.slice(0, 18) : 'Driller_' + Math.floor(100 + Math.random() * 900);
+    state.myName = clean;
+    localStorage.setItem('krillion_name', clean);
+    return clean;
+  }
+
+  el.tabSolo.addEventListener('click', () => {
+    state.mode = 'solo';
+    el.tabSolo.classList.add('active');
+    el.tabMulti.classList.remove('active');
+    el.soloPanel.style.display = 'block';
+    el.multiPanel.style.display = 'none';
+  });
+
+  el.tabMulti.addEventListener('click', () => {
+    state.mode = 'multi';
+    el.tabMulti.classList.add('active');
+    el.tabSolo.classList.remove('active');
+    el.soloPanel.style.display = 'none';
+    el.multiPanel.style.display = 'block';
+  });
+
+  function generateRoomCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let out = '';
+    for (let i = 0; i < 5; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    return out;
+  }
+
+  function renderLobbyPlayers() {
+    el.lobbyPlayerList.innerHTML = state.players.map(p => `
+      <div class="lobby-player">
+        <span>⛏️ ${escapeHtml(p.name)} ${p.id === state.myId ? '(You)' : ''}</span>
+        <span style="color:#22d3ee; font-size:11px;">READY</span>
+      </div>
+    `).join('');
+  }
+
+  el.createRoomBtn.addEventListener('click', () => {
+    sfx.unlock();
+    const name = getCallsign();
+    state.isHost = true;
+    state.roomCode = generateRoomCode();
+    state.players = [{ id: state.myId, name, depth: 0, bestTier: 'common' }];
+    connectRoomChannel(state.roomCode);
+    el.activeRoomCode.textContent = state.roomCode;
+    el.mpSetupView.style.display = 'none';
+    el.mpLobbyView.style.display = 'block';
+    el.startMultiMatchBtn.style.display = 'block';
+    el.waitingHostMsg.style.display = 'none';
+    renderLobbyPlayers();
+  });
+
+  el.joinRoomBtn.addEventListener('click', () => {
+    sfx.unlock();
+    const code = el.roomCodeInput.value.trim().toUpperCase();
+    if (code.length < 4) return;
+    const name = getCallsign();
+    state.isHost = false;
+    state.roomCode = code;
+    const me = { id: state.myId, name, depth: 0, bestTier: 'common' };
+    state.players = [me];
+    connectRoomChannel(code);
+    el.activeRoomCode.textContent = code;
+    el.mpSetupView.style.display = 'none';
+    el.mpLobbyView.style.display = 'block';
+    el.startMultiMatchBtn.style.display = 'none';
+    el.waitingHostMsg.style.display = 'block';
+    renderLobbyPlayers();
+    broadcastRoom({ type: 'JOIN_REQ', player: me });
+  });
+
+  el.copyCodeBtn.addEventListener('click', () => {
+    if (!state.roomCode) return;
+    navigator.clipboard?.writeText(state.roomCode).catch(() => {});
+    el.copyCodeBtn.textContent = 'COPIED!';
+    setTimeout(() => { el.copyCodeBtn.textContent = 'COPY'; }, 1200);
+  });
+
+  function pickShuffledDeck(count) {
+    const copy = [...QUESTION_BANK];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy.slice(0, count);
+  }
+
+  el.startSoloBtn.addEventListener('click', () => {
+    sfx.unlock();
+    const name = getCallsign();
+    state.mode = 'solo';
+    state.players = [{ id: state.myId, name, depth: 0, bestTier: 'common' }];
+    beginExpedition(pickShuffledDeck(TOTAL_LAYERS));
+  });
+
+  el.startMultiMatchBtn.addEventListener('click', () => {
+    sfx.unlock();
+    const deck = pickShuffledDeck(TOTAL_LAYERS);
+    state.players.forEach(p => { p.depth = 0; p.bestTier = 'common'; });
+    broadcastRoom({
+      type: 'START_MATCH',
+      players: state.players,
+      deckIds: deck.map(q => q.id)
+    });
+    beginExpedition(deck);
+  });
+
+  function beginExpedition(deck) {
+    state.deck = deck;
+    state.layerIdx = 0;
+    state.depth = 0;
+    state.streak = 1.0;
+    state.discoveries = [];
+    visualDepth = 0;
+    targetDepth = 0;
+    drillBeamColor = '#fbbf24';
+
+    el.startScreen.classList.add('hidden');
+    el.resultsScreen.classList.add('hidden');
+    el.rivalStrip.style.display = state.mode === 'multi' ? 'flex' : 'none';
+    renderRivalStrip();
+    updateTelemetry();
+    loadLayer(0);
+  }
+
+  function renderRivalStrip() {
+    if (state.mode !== 'multi') return;
+    const sorted = [...state.players].sort((a, b) => b.depth - a.depth);
+    el.rivalStrip.innerHTML = sorted.map((p, i) => `
+      <div class="rival-chip ${p.id === state.myId ? 'me' : ''}">
+        <span>#${i + 1} ${escapeHtml(p.name)}</span>
+        <span style="color:#fbbf24;">${p.depth}m</span>
+      </div>
+    `).join('');
+  }
+
+  function updateTelemetry() {
+    el.depthCounter.textContent = `${state.depth}m`;
+    el.streakCounter.textContent = `${state.streak.toFixed(1)}x`;
+    const strata = getStrata(state.depth);
+    el.strataBadge.textContent = strata.name;
+  }
+
+  function loadLayer(idx) {
+    if (idx >= state.deck.length) {
+      finishExpedition();
+      return;
+    }
+    state.layerIdx = idx;
+    state.attemptsLeft = 2;
+    state.usedAnswers.clear();
+    state.roundLocked = false;
+    state.timer = ROUND_SECONDS;
+
+    const q = state.deck[idx];
+    el.roundLabel.textContent = `LAYER ${idx + 1} / ${state.deck.length}`;
+    el.promptText.textContent = q.prompt;
+    el.feedbackText.textContent = 'Type any valid answer — rarer picks dig deeper';
+    el.feedbackText.style.color = 'var(--text-dim)';
+    el.strikeText.textContent = '2 ATTEMPTS';
+    el.strikeText.style.color = '#fbbf24';
+    el.answerInput.value = '';
+    el.answerInput.disabled = false;
+    el.digBtn.disabled = false;
+    el.timerLabel.textContent = `${state.timer}s`;
+
+    setTimeout(() => el.answerInput.focus(), 60);
+
+    clearInterval(state.timerInterval);
+    state.timerInterval = setInterval(() => {
+      if (state.roundLocked) return;
+      state.timer--;
+      el.timerLabel.textContent = `${Math.max(0, state.timer)}s`;
+      if (state.timer <= 0) {
+        clearInterval(state.timerInterval);
+        handleLayerFail('TIME EXPIRED — 0m DUG');
+      }
+    }, 1000);
+  }
+
+  function handleLayerFail(reason) {
+    state.roundLocked = true;
+    el.answerInput.disabled = true;
+    el.digBtn.disabled = true;
+    state.streak = 1.0;
+    updateTelemetry();
+    sfx.playJam();
+    el.feedbackText.textContent = reason;
+    el.feedbackText.style.color = '#f87171';
+    el.strikeText.textContent = '0 ATTEMPTS';
+    el.strikeText.style.color = '#f87171';
+    setTimeout(() => loadLayer(state.layerIdx + 1), 1300);
+  }
+
+  function showDiscoveryBanner(tierObj, word, gainedMeters) {
+    el.discTier.textContent = tierObj.label;
+    el.discTier.style.color = tierObj.color;
+    el.discWord.textContent = word.toUpperCase();
+    el.discDepth.textContent = `+${gainedMeters}m`;
+    el.discDepth.style.color = tierObj.color;
+    el.discoveryBanner.style.borderColor = tierObj.color;
+    el.discoveryBanner.style.boxShadow = `0 18px 50px ${tierObj.glow}`;
+    el.discoveryBanner.classList.add('show');
+    setTimeout(() => el.discoveryBanner.classList.remove('show'), 1450);
+  }
+
+  el.answerForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (state.roundLocked) return;
+    sfx.unlock();
+
+    const raw = el.answerInput.value.trim();
+    if (!raw) return;
+
+    const currentQ = state.deck[state.layerIdx];
+    const match = validateAnswer(raw, currentQ);
+
+    if (!match) {
+      state.attemptsLeft--;
+      state.streak = 1.0;
+      updateTelemetry();
+      sfx.playJam();
+      el.inputDock.classList.remove('shake');
+      void el.inputDock.offsetWidth;
+      el.inputDock.classList.add('shake');
+
+      if (state.attemptsLeft > 0) {
+        el.feedbackText.textContent = `DRILL JAM! "${raw}" not recognized — 1 retry left`;
+        el.feedbackText.style.color = '#f87171';
+        el.strikeText.textContent = '1 ATTEMPT LEFT';
+        el.strikeText.style.color = '#f87171';
+        el.answerInput.value = '';
+        el.answerInput.focus();
+      } else {
+        clearInterval(state.timerInterval);
+        handleLayerFail(`DRILL JAMMED ON "${raw}" — 0m DUG`);
+      }
+      return;
+    }
+
+    // Valid answer!
+    clearInterval(state.timerInterval);
+    state.roundLocked = true;
+    el.answerInput.disabled = true;
+    el.digBtn.disabled = true;
+
+    const tierObj = RARITIES[match.tier];
+    const gained = Math.round(tierObj.depth * state.streak);
+    state.depth += gained;
+    targetDepth = state.depth;
+    drillBeamColor = tierObj.color;
+
+    // Increment streak for next layer
+    state.streak = Math.min(2.0, +(state.streak + 0.1).toFixed(1));
+
+    state.discoveries.push({
+      word: match.canonical,
+      tier: tierObj,
+      gained
+    });
+
+    // Update self in players array
+    const me = state.players.find(p => p.id === state.myId);
+    if (me) {
+      me.depth = state.depth;
+      me.bestTier = tierObj.id;
+    }
+    renderRivalStrip();
+    broadcastRoom({
+      type: 'PROGRESS',
+      playerId: state.myId,
+      depth: state.depth,
+      bestTier: tierObj.id
+    });
+
+    updateTelemetry();
+    sfx.playDrill(tierObj.id);
+    spawnDigParticles(tierObj.color, tierObj.id === 'higgison' ? 55 : 28);
+    showDiscoveryBanner(tierObj, match.canonical, gained);
+
+    el.feedbackText.textContent = `${tierObj.label}: ${match.canonical} (+${gained}m)`;
+    el.feedbackText.style.color = tierObj.color;
+
+    setTimeout(() => {
+      loadLayer(state.layerIdx + 1);
+    }, 1550);
+  });
+
+  function finishExpedition() {
+    clearInterval(state.timerInterval);
+    const prevBest = parseInt(localStorage.getItem('krillion_best_depth') || '0', 10);
+    if (state.depth > prevBest) {
+      localStorage.setItem('krillion_best_depth', String(state.depth));
+      el.bestDepthLabel.textContent = `${state.depth}m`;
+    }
+
+    const sortedPlayers = [...state.players].sort((a, b) => b.depth - a.depth);
+    el.resultsHeading.textContent = state.mode === 'multi'
+      ? `WINNER: ${sortedPlayers[0].name.toUpperCase()}`
+      : `DEPTH: ${state.depth}m`;
+    el.resultsSub.textContent = `Reached ${getStrata(state.depth).name} across ${state.deck.length} layers.`;
+
+    el.resultsList.innerHTML = sortedPlayers.map((p, idx) => `
+      <div class="result-row ${idx === 0 ? 'winner' : ''}">
+        <div>
+          <strong style="font-size:15px;">#${idx + 1} ${escapeHtml(p.name)}</strong>
+          <div style="font-size:11px; color:var(--text-dim);">${getStrata(p.depth).name}</div>
+        </div>
+        <div style="font-size:20px; font-weight:900; color:#fbbf24;">${p.depth}m</div>
+      </div>
+    `).join('');
+
+    el.discoveryHistory.innerHTML = state.discoveries.length
+      ? state.discoveries.map(d => `
+          <span class="hist-tag" style="color:${d.tier.color};">
+            ${escapeHtml(d.word)} • ${d.tier.label} (+${d.gained}m)
+          </span>
+        `).join('')
+      : '<span style="font-size:12px; color:var(--text-dim);">No layers breached this run.</span>';
+
+    el.resultsScreen.classList.remove('hidden');
+  }
+
+  el.playAgainBtn.addEventListener('click', () => {
+    sfx.unlock();
+    if (state.mode === 'multi') {
+      if (state.isHost) {
+        const deck = pickShuffledDeck(TOTAL_LAYERS);
+        state.players.forEach(p => { p.depth = 0; p.bestTier = 'common'; });
+        broadcastRoom({
+          type: 'START_MATCH',
+          players: state.players,
+          deckIds: deck.map(q => q.id)
+        });
+        beginExpedition(deck);
+      } else {
+        el.resultsScreen.classList.add('hidden');
+        el.startScreen.classList.remove('hidden');
+      }
+    } else {
+      state.players = [{ id: state.myId, name: getCallsign(), depth: 0, bestTier: 'common' }];
+      beginExpedition(pickShuffledDeck(TOTAL_LAYERS));
+    }
+  });
+
+  el.backMenuBtn.addEventListener('click', () => {
+    clearInterval(state.timerInterval);
+    el.resultsScreen.classList.add('hidden');
+    el.startScreen.classList.remove('hidden');
+  });
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+})();
+</script>
+</body>
+</html>
