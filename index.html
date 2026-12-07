@@ -66,9 +66,148 @@ select{width:100%;min-height:50px;padding:10px 14px;border-radius:12px;border:2p
 .toast{position:fixed;z-index:20;left:50%;top:40%;transform:translateX(-50%);background:#fff4e6;color:#2b1400;font-weight:800;padding:12px 18px;border-radius:12px;width:max-content;max-width:90vw;pointer-events:none}
 body.calm *{animation-duration:.01s!important;animation-iteration-count:1!important}body.calm .banner{animation:none!important}
 @media(max-height:520px){.dock{max-height:84%;padding:10px;gap:6px}}
+
+/* ---------- study-site front page: shown first, "Get Help" opens the game ---------- */
+body.cover-on>*:not(#cover):not(script){display:none!important}
+#cover{position:fixed;inset:0;z-index:50;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#faf7f2;color:#1f2933;font:16px/1.65 Georgia,"Times New Roman",serif;transition:opacity .28s}
+#cover.out{opacity:0;pointer-events:none}
+#cover a{color:inherit;text-decoration:none}
+#cover .sans,#cover nav a,#cover .gh,#cover time,#cover .cvtag,#cover .cvstat b,#cover .cvstat span{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+#cover .cvtop{position:sticky;top:0;z-index:3;background:#14213d;color:#fff;box-shadow:0 2px 12px rgba(0,0,0,.2)}
+#cover .cvbar{max-width:1040px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+#cover .cvbrand{display:flex;align-items:center;gap:10px;font:700 1.15rem/1.1 Georgia,serif;letter-spacing:.01em}
+#cover .cvbrand svg{width:28px;height:28px;flex:none}
+#cover .gh{min-height:44px;padding:8px 20px;border:0;border-radius:999px;background:#c8412f;color:#fff;font-weight:700;font-size:15px;line-height:1;cursor:pointer;box-shadow:0 2px 0 #8d2b1d;touch-action:manipulation}
+#cover .gh:hover{background:#d44a37}#cover .gh:active{transform:translateY(1px);box-shadow:none}
+#cover nav{border-top:1px solid rgba(255,255,255,.12);overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}
+#cover nav div{max-width:1040px;margin:0 auto;padding:0 8px;display:flex}
+#cover nav a{padding:12px;font-weight:600;font-size:14px;line-height:1;color:#d6dcea;cursor:pointer}#cover nav a:hover{color:#fff}
+#cover .cvwrap{max-width:1040px;margin:0 auto;padding:0 16px}
+#cover .cvhero{background:linear-gradient(135deg,#14213d,#26385f 60%,#3a2f2f);color:#fff;padding:48px 0 44px}
+#cover .cveyebrow{font:700 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#f2b8a8;margin-bottom:14px}
+#cover h1{font:700 clamp(2rem,6vw,3.4rem)/1.1 Georgia,serif;color:#fff;text-align:left;text-shadow:none;letter-spacing:0;margin-bottom:14px}
+#cover .cvlead{max-width:680px;font-size:1.1rem;color:#e3e8f3}
+#cover .cvstats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:28px;max-width:680px}
+#cover .cvstat{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:12px 14px}
+#cover .cvstat b{display:block;font-size:clamp(1.1rem,3.6vw,1.6rem);line-height:1.15}#cover .cvstat span{font-size:12.5px;color:#cfd7e8}
+#cover section{padding:38px 0;scroll-margin-top:112px}
+#cover h2{font:700 clamp(1.5rem,4vw,1.9rem)/1.2 Georgia,serif;color:#14213d;margin-bottom:6px}
+#cover h2::after{content:"";display:block;width:54px;height:4px;border-radius:2px;background:#c8412f;margin:10px 0 18px}
+#cover p+p{margin-top:12px}
+#cover .cvhelpbar{background:#fff3df;border:1px solid #f0d9aa;border-radius:12px;padding:16px 18px;margin:26px 0 0;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#cover .cvhelpbar b{font:700 1.05rem/1.3 Georgia,serif;color:#14213d;display:block}#cover .cvhelpbar span{font-size:.95rem;color:#5b4a2c}
+#cover .cvtl{list-style:none;border-left:3px solid #d9cfbd;margin-left:6px}
+#cover .cvtl li{position:relative;padding:0 0 22px 22px}
+#cover .cvtl li::before{content:"";position:absolute;left:-9px;top:6px;width:15px;height:15px;border-radius:50%;background:#faf7f2;border:3px solid #c8412f}
+#cover time{display:block;font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#c8412f}
+#cover .cvtl b{font:700 1.08rem/1.3 Georgia,serif;color:#14213d}
+#cover .cvgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+#cover .cvcd{background:#fff;border:1px solid #e4ddd0;border-radius:10px;padding:18px 18px 20px;box-shadow:0 1px 0 rgba(0,0,0,.03)}
+#cover .cvcd h3{font:700 1.12rem/1.3 Georgia,serif;color:#14213d;margin:2px 0 8px}
+#cover .cvtag{font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#c8412f}
+#cover .cvcd p{font-size:.97rem}
+#cover dl{display:grid;grid-template-columns:1fr;gap:14px}
+#cover dt{font:700 1.02rem/1.3 Georgia,serif;color:#14213d}#cover dd{font-size:.97rem}
+#cover .cvalt{background:#f2ecdf}
+#cover footer{background:#14213d;color:#c9d1e3;padding:30px 0 38px;font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+#cover footer b{color:#fff}
+@media(max-width:560px){#cover .cvstats{gap:8px}#cover .cvstat{padding:10px}#cover .cvhero{padding:34px 0 32px}}
 </style>
 </head>
-<body>
+<body class="cover-on">
+<div id="cover">
+<div class="cvtop"><div class="cvbar"><a class="cvbrand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2c2 5 7 8 7 14a7 7 0 0 1-14 0c0-3 1.5-5 3-7 .3 2 1.2 3 2.200 3.500C13.700 9 14.500 5 16 2z" fill="#f2b8a8"/><rect x="11" y="24" width="10" height="5" rx="1.500" fill="#fff"/></svg><span>The Beacon Archive</span></a><button type="button" class="gh">Get Help</button></div>
+<nav aria-label="Sections"><div><a data-go="overview">Overview</a><a data-go="timeline">Timeline</a><a data-go="battles">Key battles</a><a data-go="homefront">Home front</a><a data-go="people">People</a><a data-go="terms">Key terms</a></div></nav></div>
+
+<div class="cvhero"><div class="cvwrap">
+<div class="cveyebrow">Modern history · Study resources</div>
+<h1>The Second World War, 1939–1945</h1>
+<p class="cvlead">The largest and deadliest conflict in human history. This guide covers how the war began, the turning points that decided it, life on the home front, and the people who shaped it.</p>
+<div class="cvstats"><div class="cvstat"><b>1939–1945</b><span>Years of war</span></div><div class="cvstat"><b>30+</b><span>Countries took part</span></div><div class="cvstat"><b>70–85 million</b><span>Estimated deaths</span></div></div>
+</div></div>
+
+<div class="cvwrap"><div class="cvhelpbar"><div><b>Stuck on your coursework?</b><span>Our study helper is one click away.</span></div><button type="button" class="gh">Get Help</button></div></div>
+
+<section id="overview"><div class="cvwrap">
+<h2>Overview</h2>
+<p>The Second World War was fought between two alliances: the <b>Allies</b>, led by Britain, the Soviet Union and the United States (with France and China among many others), and the <b>Axis</b>, led by Germany, Italy and Japan. Fighting spread across Europe, North Africa, the Atlantic, Asia and the Pacific.</p>
+<p>Historians point to several causes. The Treaty of Versailles (1919) left many Germans angry and the new German economy fragile. The Great Depression of the 1930s brought mass unemployment and helped extremist movements win support. Adolf Hitler and the Nazi Party took power in Germany in 1933 and began to rebuild the army and seize territory. Britain and France tried to avoid another war through <b>appeasement</b>, most famously at the Munich Agreement of 1938, but the policy did not stop German expansion.</p>
+<p>The war in Europe ended with Germany’s surrender in May 1945. The war in Asia ended in August and September of the same year. It left millions homeless, changed the borders of Europe, and led to the creation of the United Nations in 1945.</p>
+</div></section>
+
+<section id="timeline" class="cvalt"><div class="cvwrap">
+<h2>Timeline of the war</h2>
+<ol class="cvtl">
+<li><time>1 September 1939</time><b>Germany invades Poland</b><p>Britain and France declare war on Germany two days later, on 3 September. The Soviet Union invades eastern Poland on 17 September.</p></li>
+<li><time>May–June 1940</time><b>Fall of France and the evacuation from Dunkirk</b><p>German forces sweep through the Low Countries and France. Between 26 May and 4 June, more than 330,000 Allied troops are evacuated from Dunkirk. Winston Churchill had become British Prime Minister on 10 May.</p></li>
+<li><time>July–October 1940</time><b>Battle of Britain</b><p>The Royal Air Force defeats the German Luftwaffe in the air, preventing a German invasion. The Blitz bombing campaign follows from September 1940 to May 1941.</p></li>
+<li><time>22 June 1941</time><b>Germany invades the Soviet Union</b><p>Operation Barbarossa opens the Eastern Front, where most of the war’s fighting would take place.</p></li>
+<li><time>7 December 1941</time><b>Attack on Pearl Harbor</b><p>Japan attacks the US naval base in Hawaii. The United States declares war on Japan the next day, and Germany and Italy declare war on the United States a few days later.</p></li>
+<li><time>June 1942 – February 1943</time><b>The tide turns</b><p>The US Navy wins at Midway (June 1942), British forces win at El Alamein (October–November 1942), and the German Sixth Army surrenders at Stalingrad (February 1943).</p></li>
+<li><time>6 June 1944</time><b>D-Day</b><p>Allied forces land on the beaches of Normandy, opening a Western Front in France.</p></li>
+<li><time>8 May 1945</time><b>Victory in Europe (VE Day)</b><p>Germany’s unconditional surrender takes effect. Hitler had died on 30 April as Soviet forces closed in on Berlin.</p></li>
+<li><time>6 and 9 August 1945</time><b>Atomic bombs on Hiroshima and Nagasaki</b><p>Japan announces its surrender on 15 August, and the formal surrender is signed on 2 September 1945.</p></li>
+</ol>
+</div></section>
+
+<section id="battles"><div class="cvwrap">
+<h2>Key battles</h2>
+<div class="cvgrid">
+<div class="cvcd"><div class="cvtag">May–June 1940</div><h3>Dunkirk</h3><p>Surrounded by German forces, the British Expeditionary Force and many French troops were taken off the beaches by warships and hundreds of small civilian boats in Operation Dynamo.</p></div>
+<div class="cvcd"><div class="cvtag">July–October 1940</div><h3>Battle of Britain</h3><p>The first major campaign fought entirely in the air. Radar, the fighter planes of RAF Fighter Command and a well-organised defence system helped Britain hold out.</p></div>
+<div class="cvcd"><div class="cvtag">August 1942 – February 1943</div><h3>Stalingrad</h3><p>A months-long struggle for the Soviet city on the Volga ended with the encirclement and surrender of the German Sixth Army. It is seen as a major turning point on the Eastern Front.</p></div>
+<div class="cvcd"><div class="cvtag">June 1942</div><h3>Midway</h3><p>American codebreakers learned of Japan’s plan, and US aircraft sank four Japanese fleet carriers. Japan’s naval power in the Pacific never recovered.</p></div>
+<div class="cvcd"><div class="cvtag">October–November 1942</div><h3>El Alamein</h3><p>Britain’s Eighth Army, commanded by General Bernard Montgomery, defeated German and Italian forces in Egypt and began the push that cleared the Axis from North Africa.</p></div>
+<div class="cvcd"><div class="cvtag">6 June 1944</div><h3>D-Day</h3><p>About 156,000 Allied troops landed on five Normandy beaches (Utah, Omaha, Gold, Juno and Sword) supported by thousands of ships and aircraft, in the largest seaborne invasion in history.</p></div>
+</div>
+</div></section>
+
+<section id="homefront" class="cvalt"><div class="cvwrap">
+<h2>Life on the home front</h2>
+<div class="cvgrid">
+<div class="cvcd"><div class="cvtag">September 1939</div><h3>Evacuation</h3><p>In Operation Pied Piper, around a million and a half people, mostly children, were moved from British cities to the countryside to keep them safe from bombing.</p></div>
+<div class="cvcd"><div class="cvtag">From January 1940</div><h3>Rationing</h3><p>Food and clothing were rationed so that supplies were shared fairly. Families grew vegetables under the slogan “Dig for Victory”. Some rationing lasted until 1954.</p></div>
+<div class="cvcd"><div class="cvtag">1940–1941</div><h3>The Blitz and the blackout</h3><p>Cities were bombed night after night. Windows were blacked out, families used Anderson shelters and Underground stations, and air raid wardens kept watch.</p></div>
+<div class="cvcd"><div class="cvtag">Work and service</div><h3>Women at work</h3><p>With millions of men in the forces, women worked in factories, farms and offices. From December 1941 unmarried women aged 20 to 30 could be called up for war work or the services.</p></div>
+<div class="cvcd"><div class="cvtag">Intelligence</div><h3>Codebreakers</h3><p>At Bletchley Park, mathematicians, linguists and others worked to read German Enigma messages. Their work helped the Allies in the Battle of the Atlantic and beyond.</p></div>
+<div class="cvcd"><div class="cvtag">Remembrance</div><h3>The Holocaust</h3><p>Nazi Germany and its collaborators murdered about six million Jewish men, women and children, along with millions of other victims, in a systematic programme of genocide.</p></div>
+</div>
+</div></section>
+
+<section id="people"><div class="cvwrap">
+<h2>People who shaped the war</h2>
+<div class="cvgrid">
+<div class="cvcd"><div class="cvtag">United Kingdom</div><h3>Winston Churchill</h3><p>Prime Minister from May 1940 until July 1945. His speeches and leadership became a symbol of British resistance.</p></div>
+<div class="cvcd"><div class="cvtag">United States</div><h3>Franklin D. Roosevelt</h3><p>US President from 1933 until his death on 12 April 1945. He supplied the Allies through Lend-Lease before the United States entered the war.</p></div>
+<div class="cvcd"><div class="cvtag">Soviet Union</div><h3>Joseph Stalin</h3><p>Leader of the USSR. After signing a pact with Germany in 1939 he was attacked in 1941. The Soviet Union suffered the highest losses of any country, an estimated 24 to 27 million people.</p></div>
+<div class="cvcd"><div class="cvtag">Germany</div><h3>Adolf Hitler</h3><p>Nazi dictator of Germany from 1933. His invasion of Poland began the war, and his regime carried out the Holocaust. He died on 30 April 1945.</p></div>
+<div class="cvcd"><div class="cvtag">Allied command</div><h3>Dwight D. Eisenhower</h3><p>Supreme Commander of Allied forces in Europe, responsible for planning and leading the D-Day invasion. He later became US President.</p></div>
+<div class="cvcd"><div class="cvtag">Japan</div><h3>Emperor Hirohito</h3><p>Emperor of Japan from 1926 to 1989. On 15 August 1945 he announced Japan’s surrender in a radio broadcast.</p></div>
+</div>
+</div></section>
+
+<section id="terms" class="cvalt"><div class="cvwrap">
+<h2>Key terms</h2>
+<dl>
+<div><dt>Allies</dt><dd>The alliance against the Axis powers, led by Britain, the Soviet Union and the United States.</dd></div>
+<div><dt>Axis</dt><dd>The alliance of Germany, Italy and Japan, formalised in the Tripartite Pact of 1940.</dd></div>
+<div><dt>Appeasement</dt><dd>The policy of giving way to an aggressor’s demands to avoid war, used by Britain and France towards Nazi Germany in the 1930s.</dd></div>
+<div><dt>Blitzkrieg</dt><dd>“Lightning war”: a style of fast attack using tanks, aircraft and infantry working together.</dd></div>
+<div><dt>Lend-Lease</dt><dd>The US programme, begun in 1941, of supplying weapons, food and equipment to the Allies.</dd></div>
+<div><dt>VE Day and VJ Day</dt><dd>Victory in Europe Day (8 May 1945) and Victory over Japan Day (15 August 1945, with the formal surrender on 2 September).</dd></div>
+</dl>
+<div class="cvhelpbar" style="margin-top:34px"><div><b>Need a hand with an essay or revision?</b><span>Tap the button and we’ll get you started.</span></div><button type="button" class="gh">Get Help</button></div>
+</div></section>
+
+<footer><div class="cvwrap"><b>The Beacon Archive</b><br>Free study resources for students. Dates and figures are summaries; check your course materials for the details your exam board expects.</div></footer>
+</div>
+<script>
+(function(){const cover=document.getElementById("cover"),meta=document.querySelector('meta[name="theme-color"]'),gameTitle=document.title,gameColor=meta&&meta.content;let gone=false;
+document.title="The Beacon Archive · World War II";if(meta)meta.content="#14213d";
+cover.querySelectorAll("nav a").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();const t=document.getElementById(a.dataset.go);if(t)t.scrollIntoView({behavior:"smooth",block:"start"})}));
+const go=()=>{if(gone)return;gone=true;cover.classList.add("out");setTimeout(()=>{cover.remove();document.body.classList.remove("cover-on");document.title=gameTitle;if(meta)meta.content=gameColor;window.dispatchEvent(new Event("resize"))},280)};
+cover.querySelectorAll(".gh").forEach(b=>b.addEventListener("click",go))})();
+</script>
 <canvas id="world" aria-hidden="true"></canvas>
 <main id="app"></main>
 <noscript>Please enable JavaScript to play Deep Dig.</noscript>
